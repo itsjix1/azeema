@@ -204,6 +204,21 @@ as $$
   );
 $$;
 
+-- Takes a review rather than a user, so that it cannot be used to look up
+-- whether a given user is banned.
+create function public.is_review_author_banned(review_id uuid)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.reviews r
+    join public.profiles p on p.id = r.author_id
+    where r.id = is_review_author_banned.review_id and p.is_banned
+  );
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Public names of reviewers
 -- Only users with at least one visible review are listed. display_name is null
@@ -219,7 +234,7 @@ with (security_invoker = false, security_barrier = true)
 as
   select p.id, p.display_name
   from public.profiles p
-  where exists (
+  where not p.is_banned and exists (
     select 1 from public.reviews r
     where r.author_id = p.id and public.is_vendor_public(r.vendor_id)
   );
@@ -594,11 +609,17 @@ create policy "Owners manage their vendor contacts" on public.vendor_contacts
   using (public.owns_vendor(vendor_id)) with check (public.owns_vendor(vendor_id));
 
 -- reviews (column-level rules are enforced by guard_review)
+-- Reviews by a banned user are hidden from everyone but that user and admins.
+-- Rating averages must be computed under these policies, or repeat the check.
 create policy "Anyone reads reviews of public vendors" on public.reviews
-  for select to anon, authenticated using (public.is_vendor_public(vendor_id));
+  for select to anon, authenticated
+  using (public.is_vendor_public(vendor_id) and not public.is_review_author_banned(id));
 create policy "Authors and vendor owners read their reviews" on public.reviews
   for select to authenticated
-  using (author_id = (select auth.uid()) or public.owns_vendor(vendor_id));
+  using (
+    author_id = (select auth.uid())
+    or (public.owns_vendor(vendor_id) and not public.is_review_author_banned(id))
+  );
 create policy "Users review public vendors they do not own" on public.reviews
   for insert to authenticated
   with check (
@@ -609,12 +630,15 @@ create policy "Users review public vendors they do not own" on public.reviews
   );
 create policy "Authors update their reviews" on public.reviews
   for update to authenticated
-  using (author_id = (select auth.uid())) with check (author_id = (select auth.uid()));
+  using (author_id = (select auth.uid()) and not (select public.is_current_user_banned()))
+  with check (author_id = (select auth.uid()) and not (select public.is_current_user_banned()));
 create policy "Vendor owners reply to reviews" on public.reviews
   for update to authenticated
-  using (public.owns_vendor(vendor_id)) with check (public.owns_vendor(vendor_id));
+  using (public.owns_vendor(vendor_id) and not public.is_review_author_banned(id))
+  with check (public.owns_vendor(vendor_id));
 create policy "Authors delete their reviews" on public.reviews
-  for delete to authenticated using (author_id = (select auth.uid()));
+  for delete to authenticated
+  using (author_id = (select auth.uid()) and not (select public.is_current_user_banned()));
 
 -- reports
 create policy "Users read their own reports" on public.reports
@@ -687,6 +711,7 @@ from public, anon, authenticated;
 revoke execute on function
   public.is_admin(), public.is_current_user_banned(),
   public.owns_vendor(uuid), public.is_vendor_public(uuid),
+  public.is_review_author_banned(uuid),
   public.get_vendor_contact(uuid),
   public.nearby_vendors(double precision, double precision, text, double precision)
 from public;
@@ -694,6 +719,7 @@ from public;
 grant execute on function
   public.is_admin(), public.is_current_user_banned(),
   public.owns_vendor(uuid), public.is_vendor_public(uuid),
+  public.is_review_author_banned(uuid),
   public.get_vendor_contact(uuid),
   public.nearby_vendors(double precision, double precision, text, double precision)
 to anon, authenticated, service_role;
