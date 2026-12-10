@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { allVendorsTag, taxonomyTag, vendorTag } from "@/lib/cache-tags";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import type { Bilingual } from "./format";
@@ -34,9 +35,6 @@ export type VendorPageData = {
   images: string[];
 };
 
-/** The cache tag of a vendor's public page. */
-export const vendorTag = (slug: string) => `vendor:${slug}`;
-
 const isSlug = (value: string) => /^[a-z0-9-]{1,60}$/.test(value);
 
 /** A listing that everyone may see, or null. The same for every visitor. */
@@ -46,11 +44,11 @@ export async function getPublicVendor(slug: string): Promise<VendorPageData | nu
 
 async function getCachedVendor(slug: string): Promise<VendorPageData | null> {
   "use cache";
-  cacheTag(vendorTag(slug));
+  cacheTag(vendorTag(slug), allVendorsTag, taxonomyTag);
 
   // Without a session, row level security only returns public listings.
   const vendor = await fetchVendor(createPublicClient(), slug);
-  // Nothing tells the site about changes made by admins in the database, so
+  // Nothing tells the site about changes made directly in the database, so
   // neither may last long.
   if (vendor) cacheLife("minutes");
   else cacheLife("seconds");

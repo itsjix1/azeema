@@ -111,7 +111,7 @@ export function createHelpers(db) {
     } catch (error) {
       return `ERR ${error.message}`;
     } finally {
-      await db.exec("reset role");
+      await db.exec("reset role; select set_config('request.uid', '', false)");
     }
   }
 

@@ -1,7 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { allVendorsTag, vendorTag } from "@/lib/cache-tags";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createClient, getUserId } from "@/lib/supabase/server";
-import { vendorTag } from "@/lib/vendor/public";
 import { mergeReviewPages, reviewPageSize } from "./validation";
 
 // Everything below throws if the database cannot be read.
@@ -37,7 +37,7 @@ export async function getVendorRating(vendor: {
 
 async function getCachedRating(vendorId: string, slug: string): Promise<VendorRating | null> {
   "use cache";
-  cacheTag(vendorTag(slug));
+  cacheTag(vendorTag(slug), allVendorsTag);
   cacheLife("minutes");
 
   const { data } = await createPublicClient()
@@ -57,7 +57,7 @@ export async function getPublicReviews(vendor: { id: string; slug: string }, pag
 
 async function getCachedReviewPage(vendorId: string, slug: string, index: number) {
   "use cache";
-  cacheTag(vendorTag(slug));
+  cacheTag(vendorTag(slug), allVendorsTag);
   cacheLife("minutes");
   // Without a session, row level security only returns public reviews.
   return fetchReviewPage(createPublicClient(), vendorId, index);

@@ -7,6 +7,7 @@ import { SignOutButton } from "@/components/account/sign-out-button";
 import { SiteHeader } from "@/components/site-header";
 import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
+import { TextLink } from "@/components/ui/text-link";
 import { withLocale } from "@/lib/paths";
 import { createClient, getUserId } from "@/lib/supabase/server";
 
@@ -56,6 +57,11 @@ async function AccountDetails() {
           <div className="border-t border-line pt-5">
             <p className="text-sm text-muted">{t("role")}</p>
             <p className="font-medium">{t(`roles.${profile.role}`)}</p>
+            {profile.role === "admin" && (
+              <TextLink href="/admin" prefetch={false}>
+                {t("adminPanel")}
+              </TextLink>
+            )}
           </div>
         </Card>
       ) : (

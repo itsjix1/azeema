@@ -721,7 +721,7 @@ const places = [
 ];
 for (const [p, q] of places) await checkSql("before ban, visible: " + p, anon, q, /"n":1/);
 await checkSql("before ban, can report", bannedOwner, newReport(smallVendorId), /ok:1/);
-await checkSql("user cannot ban another user", reviewer, updateProfile("is_banned=true"), /ok:0/);
+await checkSql("user cannot ban another user", reviewer, updateProfile("is_banned=true,banned_reason='abuse'"), /ok:0/);
 await checkSql(
   "admin bans user",
   admin,
@@ -801,7 +801,7 @@ await checkSql("unbanned user can report", bannedOwner, newReport(farVendorId), 
 await checkSql(
   "admin bans another admin",
   admin,
-  updateProfile("is_banned=true", secondAdmin.id),
+  updateProfile("is_banned=true,banned_reason='abuse'", secondAdmin.id),
   /ok:1/,
 );
 await checkSql(
@@ -844,7 +844,7 @@ await checkSql(
   /ok:1/,
 );
 await checkSql("chosen name is public", anon, publicName(newUser.id), /"display_name":"Chosen"/);
-await as(admin, updateVendor("is_suspended=true", bannedVendorId));
+await as(admin, updateVendor("is_suspended=true,suspended_reason='spam'", bannedVendorId));
 await checkSql(
   "not listed while reviewed vendor is suspended",
   anon,
@@ -860,7 +860,7 @@ await checkSql(
   /^ok:0$/,
 );
 await as(bannedOwner, updateVendor("is_active=true", bannedVendorId));
-await as(admin, updateProfile("is_banned=true"));
+await as(admin, updateProfile("is_banned=true,banned_reason='abuse'"));
 await checkSql(
   "not listed while reviewed vendor owner is banned",
   anon,
@@ -894,7 +894,7 @@ await checkSql(
   /"Fr"/,
 );
 await checkSql("before ban, average counts the review", anon, averageRating, /"a":3\}/);
-await as(admin, updateProfile("is_banned=true", reviewer.id));
+await as(admin, updateProfile("is_banned=true,banned_reason='abuse'", reviewer.id));
 for (const [who, actor] of viewers)
   await checkSql("banned author, review hidden: " + who, actor, countReview, /"n":0/);
 for (const [who, actor] of viewers)

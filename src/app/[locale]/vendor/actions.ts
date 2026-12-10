@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidateTag, updateTag } from "next/cache";
+import { vendorTag } from "@/lib/cache-tags";
 import { formatPoint } from "@/lib/geo";
 import { replySchema } from "@/lib/reviews/validation";
 import { asUser, type Supabase } from "@/lib/supabase/as-user";
 import { findOwnVendorId, loadOwnVendor } from "@/lib/vendor/load";
-import { vendorTag } from "@/lib/vendor/public";
 import {
   listingSchema,
   sectionSchemas,

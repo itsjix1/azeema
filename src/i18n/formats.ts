@@ -15,5 +15,13 @@ export const formats = {
       year: "numeric",
       numberingSystem: "latn",
     },
+    withTime: {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      numberingSystem: "latn",
+    },
   },
 } satisfies Formats;

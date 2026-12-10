@@ -10,10 +10,11 @@ const handleI18n = createMiddleware(routing);
 
 // Pages for signed-in users, and where to send everyone else.
 const protectedPaths = [
-  { path: /^\/(?:account|dashboard)(?:\/|$)/, signIn: "/login" },
+  { path: /^\/(?:account|dashboard|admin)(?:\/|$)/, signIn: "/login" },
   { path: /^\/vendor\/new(?:\/|$)/, signIn: "/signup" },
 ];
 
+const adminPath = /^\/admin(?:\/|$)/;
 const vendorPath = /^\/vendors\/([^/]+)\/?$/;
 const explorePath = /^\/explore\/([^/]+)(?:\/([^/]+))?\/?$/;
 
@@ -32,6 +33,12 @@ async function canSeeVendor({ supabase, userId }: Session, slug: string) {
   // Admins can read every listing, public or not.
   const { data: isPublic } = await supabase.rpc("is_vendor_public", { vendor_id: data.id });
   return isPublic !== false;
+}
+
+/** Whether the user may see the admin panel. Not if that cannot be told. */
+async function isAdmin({ supabase }: Session) {
+  const { data } = await supabase.rpc("is_admin");
+  return data === true;
 }
 
 /** Whether there is such a city, or "near-me", and such a category if one is given. */
@@ -85,6 +92,12 @@ export default async function proxy(request: NextRequest) {
     const url = new URL(withLocale(protection.signIn, locale), request.url);
     url.searchParams.set("next", path + search);
     response = redirectTo(url, response);
+  }
+
+  // To everyone else, the admin panel does not exist.
+  if (isLocalized && adminPath.test(path) && session.userId && !(await isAdmin(session))) {
+    const url = new URL(withLocale("/admin/not-found", locale), request.url);
+    response = NextResponse.rewrite(url, { request: { headers: request.headers } });
   }
 
   // A page that has to look something up can no longer answer with status 404.

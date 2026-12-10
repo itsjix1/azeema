@@ -1,24 +1,24 @@
 import { Suspense } from "react";
-import { Cake, Camera, Coffee, CookingPot, Flower2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Cake, Camera, Coffee, CookingPot, Flower2, Sparkles, type LucideIcon } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { LocationSearch } from "@/components/location-search";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { CategoryTile } from "@/components/ui/category-tile";
-import { getCities, getSavedPlace, type Named } from "@/lib/explore/data";
+import type { AppLocale } from "@/i18n/routing";
+import { getCategories, getCities, getSavedPlace, type Named } from "@/lib/explore/data";
 import { explorePath, type Place } from "@/lib/explore/query";
 import { withLocale } from "@/lib/paths";
 
-// Matches the seeded category slugs; will come from the database later.
-const categories = [
-  { slug: "home-cooking", icon: CookingPot },
-  { slug: "sweets-cakes", icon: Cake },
-  { slug: "decoration", icon: Flower2 },
-  { slug: "photography", icon: Camera },
-  { slug: "hospitality", icon: Coffee },
-] as const;
+// By slug. Categories that admins have added get another one.
+const categoryIcons: Record<string, LucideIcon> = {
+  "home-cooking": CookingPot,
+  "sweets-cakes": Cake,
+  decoration: Flower2,
+  photography: Camera,
+  hospitality: Coffee,
+};
 
 export default async function HomePage() {
   const [t, locale] = await Promise.all([getTranslations(), getLocale()]);
@@ -41,8 +41,8 @@ export default async function HomePage() {
           <h2 id="categories" className="font-display text-2xl font-bold sm:text-3xl">
             {t("Home.categoriesTitle")}
           </h2>
-          <Suspense fallback={<CategoryTiles place={null} />}>
-            <SavedCategoryTiles />
+          <Suspense fallback={<div className="min-h-32" />}>
+            <CategoryTiles />
           </Suspense>
         </section>
 
@@ -80,19 +80,23 @@ async function SavedLocationSearch() {
   return <LocationSearch cities={cities} place={place} />;
 }
 
-async function SavedCategoryTiles() {
-  const { place } = await loadChoice();
-  return <CategoryTiles place={place} />;
-}
-
 /** They lead to the results in the chosen place, or else to where it is chosen. */
-function CategoryTiles({ place }: { place: Place | null }) {
-  const t = useTranslations("Categories");
+async function CategoryTiles() {
+  const { place } = await loadChoice();
+  const locale = (await getLocale()) as AppLocale;
+  const categories = await getCategories().catch((error): Named[] => {
+    console.error("The categories could not be loaded", error);
+    return [];
+  });
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
-      {categories.map(({ slug, icon }) => (
-        <li key={slug} className="max-sm:last:col-span-2">
-          <CategoryTile icon={icon} label={t(slug)} href={explorePath(place, slug)} />
+      {categories.map(({ slug, ...name }) => (
+        <li key={slug} className="max-sm:last:odd:col-span-2">
+          <CategoryTile
+            icon={categoryIcons[slug] ?? Sparkles}
+            label={name[locale]}
+            href={explorePath(place, slug)}
+          />
         </li>
       ))}
     </ul>

@@ -1,10 +1,10 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { vendorTag } from "@/lib/cache-tags";
 import { isSlug } from "@/lib/explore/query";
 import { reportSchema, reviewSchema } from "@/lib/reviews/validation";
 import { asUser } from "@/lib/supabase/as-user";
-import { vendorTag } from "@/lib/vendor/public";
 
 // next-intl cannot tell the locale inside a Server Action, so errors are
 // returned as keys to translate.

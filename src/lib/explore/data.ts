@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
+import { taxonomyTag } from "@/lib/cache-tags";
 import { createPublicClient } from "@/lib/supabase/public";
 import {
   hasNextPage,
@@ -22,6 +23,7 @@ const toNamed = ({ slug, name_ar, name_en }: Row): Named => ({ slug, ar: name_ar
 /** Without their coordinates, which only the database needs. */
 export async function getCities(): Promise<Named[]> {
   "use cache";
+  cacheTag(taxonomyTag);
   cacheLife("minutes");
   const { data } = await createPublicClient()
     .from("cities")
@@ -33,6 +35,7 @@ export async function getCities(): Promise<Named[]> {
 
 export async function getCategories(): Promise<Named[]> {
   "use cache";
+  cacheTag(taxonomyTag);
   cacheLife("minutes");
   const { data } = await createPublicClient()
     .from("categories")

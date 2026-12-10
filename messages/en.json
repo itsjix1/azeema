@@ -67,13 +67,6 @@
     "notFoundTitle": "Page not found",
     "notFoundText": "We do not have this city or service."
   },
-  "Categories": {
-    "home-cooking": "Home cooking",
-    "sweets-cakes": "Sweets & cakes",
-    "decoration": "Decoration",
-    "photography": "Photography",
-    "hospitality": "Hospitality"
-  },
   "Reviews": {
     "anonymousAuthor": "Azeema user",
     "rating": "Rated {rating} out of 5",
@@ -199,7 +192,8 @@
     },
     "signOut": "Sign out",
     "signOutError": "We could not sign you out. Try again.",
-    "loadError": "We could not load your account. Reload the page to try again."
+    "loadError": "We could not load your account. Reload the page to try again.",
+    "adminPanel": "Open the admin panel"
   },
   "VendorImages": {
     "title": "Photos",
@@ -397,6 +391,194 @@
       "titleNoCategory": "{name} in {city} | Azeema",
       "titleNameOnly": "{name} | Azeema",
       "description": "{name} on Azeema. See photos, prices and packages, and get in touch."
+    }
+  },
+  "Admin": {
+    "title": "Admin panel",
+    "notFoundTitle": "Page not found",
+    "notFoundText": "There is nothing at this address.",
+    "backHome": "Back to the home page",
+    "pages": {
+      "overview": "Overview",
+      "vendors": "Vendors",
+      "reports": "Reports",
+      "users": "Users",
+      "taxonomy": "Lists",
+      "rates": "Exchange rates",
+      "log": "Audit log"
+    },
+    "loadError": "We could not load this. Reload the page to try again.",
+    "none": "Nothing found.",
+    "noName": "No name",
+    "publicPage": "Public page",
+    "search": "Search",
+    "show": "Show",
+    "all": "All",
+    "pagesLabel": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "edit": "Edit",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "cancel": "Cancel",
+    "reason": "Reason",
+    "note": "Note (optional)",
+    "reasonRequired": "Write a reason.",
+    "reasonIs": "Reason:",
+    "status": {
+      "verified": "Verified",
+      "unverified": "Unverified",
+      "suspended": "Suspended",
+      "paused": "Paused",
+      "banned": "Banned",
+      "ownerBanned": "Owner banned"
+    },
+    "overview": {
+      "active_vendors": "Active vendors",
+      "hidden_vendors": "Hidden vendors",
+      "suspended_vendors": "Suspended vendors",
+      "unverified_vendors": "Unverified vendors",
+      "open_reports": "Open reports",
+      "new_reviews": "Reviews in the last 7 days",
+      "new_users": "New users in the last 7 days"
+    },
+    "vendors": {
+      "search": "Name or slug",
+      "verify": "Verify",
+      "unverify": "Remove verification",
+      "suspend": "Suspend",
+      "unsuspend": "Lift suspension",
+      "reasonHint": "The vendor sees it.",
+      "openReports": "Open reports: {number}",
+      "goToReports": "Go to the reports"
+    },
+    "reports": {
+      "intro": "The oldest first. An action also resolves the other open reports on the same vendor or review.",
+      "none": "There are no open reports.",
+      "vendor": "Vendor reported",
+      "review": "Review reported",
+      "by": "From",
+      "gone": "What was reported no longer exists.",
+      "others": "Other open reports on this: {number}",
+      "reply": "Reply from the vendor",
+      "dismiss": "Dismiss",
+      "deleteReview": "Delete the review",
+      "suspendVendor": "Suspend the vendor",
+      "banAuthor": "Ban the author",
+      "banOwner": "Ban the owner",
+      "privateNote": "Only admins see it.",
+      "vendorNote": "Suspends {name}. The vendor sees the note as the reason. Without one, they see the reason of the report.",
+      "userNote": "The user sees it as the reason. Without one, they see the reason of the report."
+    },
+    "users": {
+      "search": "Name or email",
+      "filters": {
+        "admins": "Admins",
+        "banned": "Banned"
+      },
+      "joined": "Joined {date}",
+      "you": "You",
+      "ban": "Ban",
+      "unban": "Lift ban",
+      "reasonHint": "The user sees it. Their listings and reviews get hidden.",
+      "promote": "Make admin",
+      "demote": "Remove as admin",
+      "confirmPromote": "Make {name} an admin? They will be able to do everything that you can.",
+      "confirmDemote": "Remove {name} as an admin?",
+      "confirmDemoteSelf": "Remove yourself as an admin? You will lose access to this panel at once."
+    },
+    "taxonomy": {
+      "kinds": {
+        "categories": "Categories",
+        "event_types": "Event types",
+        "cities": "Cities"
+      },
+      "add": {
+        "categories": "Add a category",
+        "event_types": "Add an event type",
+        "cities": "Add a city"
+      },
+      "editNamed": "Edit {name}",
+      "inactive": "inactive",
+      "inactiveHint": "An inactive category is hidden from forms and search. Vendors keep it for when it is active again.",
+      "slugHint": "Part of the address: small letters, digits and hyphens.",
+      "slugEditHint": "Part of the address: links to the old one stop working.",
+      "fields": {
+        "nameAr": "Arabic name",
+        "nameEn": "English name",
+        "slug": "Slug",
+        "sortOrder": "Position",
+        "isActive": "Active",
+        "countryCode": "Country code",
+        "lat": "Latitude",
+        "lng": "Longitude"
+      },
+      "fieldErrors": {
+        "nameAr": "Write the Arabic name.",
+        "nameEn": "Write the English name.",
+        "slug": "Use small letters, digits and single hyphens.",
+        "sortOrder": "Enter a whole number from 0 to 9999.",
+        "countryCode": "Enter two letters, such as IQ.",
+        "lat": "Enter a number from -90 to 90.",
+        "lng": "Enter a number from -180 to 180."
+      }
+    },
+    "rates": {
+      "intro": "Used to compare prices in search. Visitors do not see them.",
+      "label": "Iraqi dinars for 1 {currency}",
+      "updated": "Last updated: {date}",
+      "invalid": "Enter a number greater than 0."
+    },
+    "log": {
+      "intro": "Everything that admins have done, the newest first.",
+      "none": "Nothing yet.",
+      "actions": {
+        "vendor_verify": "Verified a vendor",
+        "vendor_unverify": "Removed a verification",
+        "vendor_suspend": "Suspended a vendor",
+        "vendor_unsuspend": "Lifted a suspension",
+        "vendor_create": "Added a vendor",
+        "vendor_edit": "Edited a vendor",
+        "vendor_delete": "Deleted a vendor",
+        "user_ban": "Banned a user",
+        "user_unban": "Lifted a ban",
+        "user_promote": "Made a user an admin",
+        "user_demote": "Removed an admin",
+        "user_create": "Added a user",
+        "user_edit": "Edited a user",
+        "user_delete": "Deleted a user",
+        "review_create": "Added a review",
+        "review_edit": "Edited a review",
+        "review_delete": "Deleted a review",
+        "report_dismiss": "Dismissed reports",
+        "report_resolve": "Resolved reports",
+        "report_edit": "Edited a report",
+        "report_delete": "Deleted a report",
+        "category_create": "Added a category",
+        "category_edit": "Edited a category",
+        "category_delete": "Deleted a category",
+        "event_type_create": "Added an event type",
+        "event_type_edit": "Edited an event type",
+        "event_type_delete": "Deleted an event type",
+        "city_create": "Added a city",
+        "city_edit": "Edited a city",
+        "city_delete": "Deleted a city",
+        "exchange_rate_create": "Added an exchange rate",
+        "exchange_rate_edit": "Changed an exchange rate",
+        "exchange_rate_delete": "Deleted an exchange rate"
+      }
+    },
+    "errors": {
+      "signedOut": "You have been logged out. Log in and try again.",
+      "notAllowed": "You are not allowed to do this.",
+      "invalid": "Some of the information is not valid. Check it and try again.",
+      "notFound": "It no longer exists. Reload the page.",
+      "lastAdmin": "There has to be at least one admin.",
+      "alreadyResolved": "This report has already been resolved. Reload the page.",
+      "slugTaken": "This slug is already in use.",
+      "network": "Could not connect. Check your internet and try again.",
+      "generic": "Something went wrong. Try again."
     }
   }
 }

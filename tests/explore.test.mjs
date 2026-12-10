@@ -243,7 +243,7 @@ async function assertFits(description) {
   assert.ok(width <= screen.width, `${description} is ${width}px wide`);
 }
 
-const slugs = ["home-cooking", "sweets-cakes", "decoration", "photography", "hospitality"];
+const slugs = categories.map(({ slug }) => slug);
 const tiles = "section[aria-labelledby=categories] a";
 
 // ---------------------------------------------------------------------------

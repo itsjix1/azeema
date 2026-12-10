@@ -285,7 +285,7 @@ test("Ratings: several vendors, each once", () =>
   ]));
 
 const ban = (who, isBanned) =>
-  as(admin, `update public.profiles set is_banned = ${isBanned} where id = '${who.id}'`);
+  as(admin, `update public.profiles set is_banned = ${isBanned}, banned_reason = 'abuse' where id = '${who.id}'`);
 
 section("Ratings without banned users");
 await ban(third, true);
@@ -316,7 +316,7 @@ for (const [state, hide, show] of [
   ],
   [
     "suspended",
-    () => setVendor(admin, "is_suspended = true"),
+    () => setVendor(admin, "is_suspended = true, suspended_reason = 'spam'"),
     () => setVendor(admin, "is_suspended = false"),
   ],
   ["owner banned", () => ban(owner, true), () => ban(owner, false)],

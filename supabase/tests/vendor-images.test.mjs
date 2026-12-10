@@ -444,7 +444,7 @@ await checkSql(
   upload(imagePath(vendorId, 1)),
   /ERR.*row-level/,
 );
-await as(admin, `update public.vendors set is_suspended=true where id='${vendorId}'`);
+await as(admin, `update public.vendors set is_suspended=true,suspended_reason='spam' where id='${vendorId}'`);
 await checkSql(
   "suspended: owner cannot upload",
   owner,
@@ -471,7 +471,7 @@ await checkSql(
   removeFile(imagePath(vendorId, 20)),
   /ok:1/,
 );
-await as(admin, `update public.profiles set is_banned=true where id='${owner.id}'`);
+await as(admin, `update public.profiles set is_banned=true,banned_reason='abuse' where id='${owner.id}'`);
 await checkSql(
   "banned: owner cannot upload",
   owner,
