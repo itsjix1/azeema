@@ -1,5 +1,39 @@
 @import "tailwindcss";
 
+/* Design tokens. The default palette is cleared so that only these colours
+   are available as utilities. */
+@theme static {
+  --color-*: initial;
+
+  --color-cream: #fbf5ee; /* page background */
+  --color-sand: #f3e6d8; /* category cards */
+  --color-blush: #ebcfc4; /* highlight sections, image placeholder */
+  --color-cocoa: #7a2e1f; /* primary buttons, brand */
+  --color-cocoa-dark: #5e2216; /* primary hover */
+  --color-espresso: #2b1a14; /* main text */
+  --color-muted: #6b5448; /* secondary text */
+  --color-line: #e8d9ca; /* borders */
+  --color-gold: #c98a2b; /* rating stars */
+  --color-verified: #2f6b4f;
+  --color-verified-bg: #e4efe8;
+}
+
 @theme inline {
-  --font-sans: var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), ui-serif, serif;
+}
+
+@layer base {
+  html[lang="ar"] {
+    --font-heading: var(--font-amiri);
+  }
+
+  html[lang="en"] {
+    --font-heading: var(--font-fraunces);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cocoa);
+    outline-offset: 2px;
+  }
 }

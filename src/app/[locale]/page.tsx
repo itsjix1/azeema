@@ -1,21 +1,59 @@
-import { Suspense } from "react";
+import { Cake, Camera, Coffee, CookingPot, Flower2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { LanguageSwitcher } from "@/components/language-switcher";
+import { LocationSearch } from "@/components/location-search";
+import { SiteHeader } from "@/components/site-header";
+import { Button } from "@/components/ui/button";
+import { CategoryTile } from "@/components/ui/category-tile";
+
+// Matches the seeded category slugs; will come from the database later.
+const categories = [
+  { slug: "home-cooking", icon: CookingPot },
+  { slug: "sweets-cakes", icon: Cake },
+  { slug: "decoration", icon: Flower2 },
+  { slug: "photography", icon: Camera },
+  { slug: "hospitality", icon: Coffee },
+] as const;
 
 export default async function HomePage() {
-  const t = await getTranslations("Site");
+  const t = await getTranslations();
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="flex justify-end p-4">
-        <Suspense>
-          <LanguageSwitcher />
-        </Suspense>
-      </header>
-      <main className="flex flex-1 flex-col items-center justify-center gap-4 px-4 text-center">
-        <h1 className="text-5xl font-bold">{t("name")}</h1>
-        <p className="text-lg">{t("tagline")}</p>
+    <>
+      <SiteHeader />
+      <main className="mx-auto flex max-w-5xl flex-col gap-14 px-4 py-12 sm:gap-20 sm:py-20">
+        <section className="flex flex-col items-center gap-5 text-center">
+          <h1 className="font-display text-4xl leading-snug font-bold text-balance sm:text-6xl sm:leading-snug">
+            {t("Home.heroTitle")}
+          </h1>
+          <p className="text-lg text-muted">{t("Site.tagline")}</p>
+          <LocationSearch />
+        </section>
+
+        <section aria-labelledby="categories" className="flex flex-col gap-6">
+          <h2 id="categories" className="font-display text-2xl font-bold sm:text-3xl">
+            {t("Home.categoriesTitle")}
+          </h2>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+            {categories.map(({ slug, icon }) => (
+              <li key={slug} className="max-sm:last:col-span-2">
+                <CategoryTile icon={icon} label={t(`Categories.${slug}`)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section
+          id="list-your-service"
+          aria-labelledby="vendor-cta"
+          className="flex scroll-mt-4 flex-col items-center gap-4 rounded-2xl bg-blush px-6 py-12 text-center"
+        >
+          <h2 id="vendor-cta" className="font-display text-2xl font-bold sm:text-3xl">
+            {t("Home.vendorTitle")}
+          </h2>
+          <p className="max-w-prose">{t("Home.vendorText")}</p>
+          <Button>{t("Home.listService")}</Button>
+        </section>
       </main>
-    </div>
+    </>
   );
 }

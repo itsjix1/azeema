@@ -11,18 +11,19 @@ export function LanguageSwitcher() {
 
   return (
     <nav aria-label={t("label")} className="flex gap-4">
-      {routing.locales.map((locale) => (
-        <Link
-          key={locale}
-          href={pathname}
-          locale={locale}
-          lang={locale}
-          aria-current={locale === currentLocale ? "true" : undefined}
-          className="aria-[current=true]:font-bold"
-        >
-          {t(locale)}
-        </Link>
-      ))}
+      {routing.locales
+        .filter((locale) => locale !== currentLocale)
+        .map((locale) => (
+          <Link
+            key={locale}
+            href={pathname}
+            locale={locale}
+            lang={locale}
+            className="inline-flex min-h-11 items-center text-sm text-muted hover:text-cocoa"
+          >
+            {t(locale)}
+          </Link>
+        ))}
     </nav>
   );
 }

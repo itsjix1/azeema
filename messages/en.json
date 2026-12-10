@@ -7,5 +7,22 @@
     "label": "Language",
     "ar": "العربية",
     "en": "English"
+  },
+  "Home": {
+    "heroTitle": "Gatherings worth remembering",
+    "listService": "List your service",
+    "searchLabel": "Event location",
+    "searchPlaceholder": "Where is your event?",
+    "searchButton": "Search",
+    "categoriesTitle": "Browse by service",
+    "vendorTitle": "Do you offer event services?",
+    "vendorText": "List your service on Azeema and be found by people planning a gathering near you."
+  },
+  "Categories": {
+    "home-cooking": "Home cooking",
+    "sweets-cakes": "Sweets & cakes",
+    "decoration": "Decoration",
+    "photography": "Photography",
+    "hospitality": "Hospitality"
   }
 }

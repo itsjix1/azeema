@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Amiri, Fraunces, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -11,6 +11,21 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   weight: ["400", "500", "700"],
   variable: "--font-plex-arabic",
   display: "swap",
+});
+
+const amiri = Amiri({
+  subsets: ["arabic"],
+  weight: ["700"],
+  variable: "--font-amiri",
+  display: "swap",
+});
+
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-fraunces",
+  display: "swap",
+  // Only used in English; the browser still fetches it there on demand.
+  preload: false,
 });
 
 export function generateStaticParams() {
@@ -33,9 +48,9 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       dir={localeDirection[locale]}
-      className={plexArabic.variable}
+      className={`${plexArabic.variable} ${amiri.variable} ${fraunces.variable}`}
     >
-      <body className="min-h-dvh font-sans antialiased">
+      <body className="min-h-dvh bg-cream font-body text-espresso antialiased">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

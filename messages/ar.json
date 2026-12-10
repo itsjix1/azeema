@@ -7,5 +7,22 @@
     "label": "اللغة",
     "ar": "العربية",
     "en": "English"
+  },
+  "Home": {
+    "heroTitle": "لمناسبات تبقى في الذاكرة",
+    "listService": "أضف خدمتك",
+    "searchLabel": "موقع المناسبة",
+    "searchPlaceholder": "أين مناسبتك؟",
+    "searchButton": "بحث",
+    "categoriesTitle": "تصفح حسب الخدمة",
+    "vendorTitle": "هل تقدم خدمات للمناسبات؟",
+    "vendorText": "اعرض خدمتك على عزيمة ليجدك من يخطط لمناسبته بالقرب منك."
+  },
+  "Categories": {
+    "home-cooking": "طبخ منزلي",
+    "sweets-cakes": "حلويات وكيك",
+    "decoration": "ديكور وتزيين",
+    "photography": "تصوير",
+    "hospitality": "ضيافة"
   }
 }
