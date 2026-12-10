@@ -88,5 +88,33 @@
     "signOut": "Sign out",
     "signOutError": "We could not sign you out. Try again.",
     "loadError": "We could not load your account. Reload the page to try again."
+  },
+  "VendorImages": {
+    "title": "Photos",
+    "hint": "JPG, PNG or WebP. The first photo is your cover. Location and other hidden details are removed before upload.",
+    "count": "{count} of {max}",
+    "choose": "Choose photos",
+    "takePhoto": "Take a photo",
+    "cover": "Cover",
+    "imageAlt": "Photo {number}",
+    "moveEarlier": "Move photo {number} earlier",
+    "moveLater": "Move photo {number} later",
+    "delete": "Delete photo {number}",
+    "confirmDelete": "Delete this photo? This cannot be undone.",
+    "waiting": "Waiting…",
+    "progress": "Upload progress",
+    "uploading": "Photos uploading: {count}",
+    "retry": "Try again",
+    "dismiss": "Remove",
+    "deleteError": "We could not delete this photo. Try again.",
+    "orderError": "We could not save the new order. Try again.",
+    "errors": {
+      "wrongType": "We cannot open this file. Choose a JPG, PNG or WebP photo.",
+      "tooLarge": "This photo is too large. Choose a smaller one, up to 30 MB.",
+      "limitReached": "You can have up to {max} photos. Delete one to add another.",
+      "notAllowed": "You cannot add photos right now. Log in again; if that does not help, contact us.",
+      "network": "We could not connect. Check your internet and try again.",
+      "generic": "We could not upload this photo. Try again."
+    }
   }
 }
