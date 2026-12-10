@@ -58,14 +58,23 @@ create table public.vendors (
   bio_en text,
   city_id uuid references public.cities (id) on delete restrict,
   area_label text,
+  -- Exact point: never publicly readable, see the column grants below and
+  -- get_vendor_location().
   location extensions.geography(Point, 4326),
+  -- Public point: the exact one snapped to a 0.01 degree (about 1 km) grid.
+  approx_location extensions.geography(Point, 4326) generated always as (
+    extensions.st_snaptogrid(location::extensions.geometry, 0.01)::extensions.geography(Point, 4326)
+  ) stored,
   service_radius_km numeric(6, 2) not null default 10 check (service_radius_km > 0),
   price_min integer check (price_min >= 0),
   price_max integer check (price_max >= 0),
+  currency text not null default 'IQD' check (currency ~ '^[A-Z]{3}$'),
   price_note text,
   instagram text,
   is_verified boolean not null default false,
-  is_active boolean not null default true,
+  is_active boolean not null default true, -- the owner's own pause switch
+  is_suspended boolean not null default false, -- set by admins only
+  suspended_reason text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint vendors_price_range check (price_min <= price_max)
@@ -99,7 +108,10 @@ create table public.vendor_packages (
   price integer check (price >= 0),
   description text
 );
-comment on column public.vendor_packages.price is 'NULL means price on request.';
+comment on column public.vendor_packages.price is
+  'In the currency of the vendor. NULL means price on request.';
+comment on column public.vendors.currency is
+  'ISO 4217 code for price_min, price_max and vendor_packages.price.';
 
 create table public.reviews (
   id uuid primary key default gen_random_uuid(),
@@ -122,10 +134,18 @@ create table public.reports (
   created_at timestamptz not null default now()
 );
 
+-- Public names of users. The view deliberately runs with its owner's rights so
+-- that it can read the private profiles table. It must stay limited to these
+-- two columns and must never be granted more than select: a simple view is
+-- updatable, and writes through it would bypass row level security.
+create view public.public_profiles
+with (security_invoker = false)
+as select id, display_name from public.profiles;
+
 -- ---------------------------------------------------------------------------
 -- Indexes
 -- ---------------------------------------------------------------------------
-create index vendors_location_idx on public.vendors using gist (location);
+create index vendors_approx_location_idx on public.vendors using gist (approx_location);
 create index vendors_owner_id_idx on public.vendors (owner_id);
 create index vendors_city_id_idx on public.vendors (city_id);
 create index vendor_categories_category_id_idx on public.vendor_categories (category_id);
@@ -161,21 +181,22 @@ as $$
   );
 $$;
 
-create function public.is_vendor_active(vendor_id uuid)
+create function public.is_vendor_public(vendor_id uuid)
 returns boolean
 language sql stable security definer
 set search_path = ''
 as $$
   select exists (
     select 1 from public.vendors v
-    where v.id = is_vendor_active.vendor_id and v.is_active
+    where v.id = is_vendor_public.vendor_id and v.is_active and not v.is_suspended
   );
 $$;
 
 -- ---------------------------------------------------------------------------
 -- Triggers
--- Guards apply to signed-in users who are not admins. Trusted server contexts
--- (SQL editor, service role) have no auth.uid() and are not restricted.
+-- Vendor and review guards apply to signed-in users who are not admins. Trusted
+-- server contexts (SQL editor, service role) have no auth.uid() and are not
+-- restricted.
 -- ---------------------------------------------------------------------------
 
 -- Create a profile on signup. The role is never read from user metadata.
@@ -216,15 +237,18 @@ create trigger vendors_set_updated_at
   before update on public.vendors
   for each row execute function public.set_updated_at();
 
--- Users cannot change their own role.
+-- Users cannot change their own role. SECURITY INVOKER so that current_user is
+-- the role running the statement: API requests run as anon or authenticated,
+-- while the SQL editor and promote_vendor_owner() run as postgres.
 create function public.guard_profile()
 returns trigger
-language plpgsql security definer
+language plpgsql security invoker
 set search_path = ''
 as $$
 begin
-  if (select auth.uid()) is not null and not public.is_admin()
-     and new.role is distinct from old.role then
+  if new.role is distinct from old.role
+     and current_user not in ('postgres', 'service_role')
+     and not public.is_admin() then
     raise exception 'only admins can change roles' using errcode = '42501';
   end if;
   return new;
@@ -235,7 +259,25 @@ create trigger profiles_guard
   before update on public.profiles
   for each row execute function public.guard_profile();
 
--- Owners cannot verify or hand over their own vendor.
+-- A customer becomes a vendor when their first vendor is created.
+create function public.promote_vendor_owner()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  update public.profiles
+  set role = 'vendor'
+  where id = new.owner_id and role = 'customer';
+  return new;
+end;
+$$;
+
+create trigger vendors_promote_owner
+  after insert on public.vendors
+  for each row execute function public.promote_vendor_owner();
+
+-- Owners cannot verify, hand over or unsuspend their own vendor.
 create function public.guard_vendor()
 returns trigger
 language plpgsql security definer
@@ -244,8 +286,14 @@ as $$
 begin
   if (select auth.uid()) is not null and not public.is_admin()
      and (new.is_verified is distinct from old.is_verified
-          or new.owner_id is distinct from old.owner_id) then
-    raise exception 'only admins can change verification or ownership' using errcode = '42501';
+          or new.owner_id is distinct from old.owner_id
+          or new.is_suspended is distinct from old.is_suspended
+          or new.suspended_reason is distinct from old.suspended_reason) then
+    raise exception 'only admins can change verification, ownership or suspension' using errcode = '42501';
+  end if;
+  -- Lifting a suspension clears its reason.
+  if not new.is_suspended then
+    new.suspended_reason := null;
   end if;
   return new;
 end;
@@ -308,7 +356,7 @@ create trigger reviews_guard
 -- Public API functions
 -- ---------------------------------------------------------------------------
 
--- The only public way to read contact details: one active vendor at a time.
+-- The only public way to read contact details: one public vendor at a time.
 create function public.get_vendor_contact(vendor_id uuid)
 returns table (phone text, whatsapp text)
 language sql stable security definer
@@ -317,12 +365,33 @@ as $$
   select c.phone, c.whatsapp
   from public.vendor_contacts c
   join public.vendors v on v.id = c.vendor_id
-  where c.vendor_id = get_vendor_contact.vendor_id and v.is_active;
+  where c.vendor_id = get_vendor_contact.vendor_id and v.is_active and not v.is_suspended;
 $$;
 
--- Active vendors whose service radius covers the given point, nearest first.
+-- The only way to read an exact location, for the vendor's owner and admins.
+create function public.get_vendor_location(vendor_id uuid)
+returns table (lat double precision, lng double precision)
+language sql stable security definer
+set search_path = ''
+as $$
+  select
+    extensions.st_y(v.location::extensions.geometry),
+    extensions.st_x(v.location::extensions.geometry)
+  from public.vendors v
+  where v.id = get_vendor_location.vendor_id
+    and v.location is not null
+    and (v.owner_id = (select auth.uid()) or public.is_admin());
+$$;
+
+-- Public vendors whose service radius covers the given point, nearest first.
 -- A null category_slug matches every category. max_km bounds the search and
 -- lets the planner use the GIST index.
+--
+-- Only approx_location is used, on purpose. Filtering or sorting by the exact
+-- location would reveal it even with rounded distances: a caller could narrow
+-- max_km, or move the search point, until a vendor drops out of the results and
+-- so measure the exact distance from several places. SECURITY INVOKER keeps
+-- this enforced, because callers have no privilege on vendors.location.
 create function public.nearby_vendors(
   lat double precision,
   lng double precision,
@@ -338,8 +407,11 @@ returns table (
   area_label text,
   price_min integer,
   price_max integer,
+  currency text,
   price_note text,
   is_verified boolean,
+  approx_lat double precision,
+  approx_lng double precision,
   distance_km double precision
 )
 language sql stable security invoker
@@ -352,13 +424,16 @@ as $$
   )
   select
     v.id, v.business_name, v.bio_ar, v.bio_en, v.city_id, v.area_label,
-    v.price_min, v.price_max, v.price_note, v.is_verified,
-    extensions.st_distance(v.location, o.point) / 1000 as distance_km
+    v.price_min, v.price_max, v.currency, v.price_note, v.is_verified,
+    extensions.st_y(v.approx_location::extensions.geometry) as approx_lat,
+    extensions.st_x(v.approx_location::extensions.geometry) as approx_lng,
+    round(extensions.st_distance(v.approx_location, o.point) / 1000 * 2) / 2 as distance_km
   from public.vendors v
   cross join origin o
   where v.is_active
-    and extensions.st_dwithin(v.location, o.point, nearby_vendors.max_km * 1000)
-    and extensions.st_dwithin(v.location, o.point, (v.service_radius_km * 1000)::double precision)
+    and not v.is_suspended
+    and extensions.st_dwithin(v.approx_location, o.point, nearby_vendors.max_km * 1000)
+    and extensions.st_dwithin(v.approx_location, o.point, (v.service_radius_km * 1000)::double precision)
     and (
       nearby_vendors.category_slug is null
       or exists (
@@ -370,7 +445,7 @@ as $$
           and c.is_active
       )
     )
-  order by extensions.st_distance(v.location, o.point);
+  order by extensions.st_distance(v.approx_location, o.point), v.id;
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -440,34 +515,41 @@ create policy "Anyone reads cities" on public.cities
   for select to anon, authenticated using (true);
 
 -- vendors
-create policy "Anyone reads active vendors" on public.vendors
-  for select to anon, authenticated using (is_active);
+create policy "Anyone reads public vendors" on public.vendors
+  for select to anon, authenticated using (is_active and not is_suspended);
 create policy "Owners read their vendors" on public.vendors
   for select to authenticated using (owner_id = (select auth.uid()));
-create policy "Users create their own unverified vendor" on public.vendors
+create policy "Users create their own vendor" on public.vendors
   for insert to authenticated
-  with check (owner_id = (select auth.uid()) and not is_verified);
+  with check (
+    owner_id = (select auth.uid())
+    and not is_verified
+    and not is_suspended
+    and suspended_reason is null
+  );
 create policy "Owners update their vendors" on public.vendors
   for update to authenticated
   using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+-- A suspended vendor cannot be deleted and recreated to escape the suspension.
 create policy "Owners delete their vendors" on public.vendors
-  for delete to authenticated using (owner_id = (select auth.uid()));
+  for delete to authenticated
+  using (owner_id = (select auth.uid()) and not is_suspended);
 
--- Vendor child tables: public read for active vendors, owners manage.
-create policy "Anyone reads active vendor categories" on public.vendor_categories
-  for select to anon, authenticated using (public.is_vendor_active(vendor_id));
+-- Vendor child tables: public read for public vendors, owners manage.
+create policy "Anyone reads public vendor categories" on public.vendor_categories
+  for select to anon, authenticated using (public.is_vendor_public(vendor_id));
 create policy "Owners manage their vendor categories" on public.vendor_categories
   for all to authenticated
   using (public.owns_vendor(vendor_id)) with check (public.owns_vendor(vendor_id));
 
-create policy "Anyone reads active vendor images" on public.vendor_images
-  for select to anon, authenticated using (public.is_vendor_active(vendor_id));
+create policy "Anyone reads public vendor images" on public.vendor_images
+  for select to anon, authenticated using (public.is_vendor_public(vendor_id));
 create policy "Owners manage their vendor images" on public.vendor_images
   for all to authenticated
   using (public.owns_vendor(vendor_id)) with check (public.owns_vendor(vendor_id));
 
-create policy "Anyone reads active vendor packages" on public.vendor_packages
-  for select to anon, authenticated using (public.is_vendor_active(vendor_id));
+create policy "Anyone reads public vendor packages" on public.vendor_packages
+  for select to anon, authenticated using (public.is_vendor_public(vendor_id));
 create policy "Owners manage their vendor packages" on public.vendor_packages
   for all to authenticated
   using (public.owns_vendor(vendor_id)) with check (public.owns_vendor(vendor_id));
@@ -478,16 +560,16 @@ create policy "Owners manage their vendor contacts" on public.vendor_contacts
   using (public.owns_vendor(vendor_id)) with check (public.owns_vendor(vendor_id));
 
 -- reviews (column-level rules are enforced by guard_review)
-create policy "Anyone reads reviews of active vendors" on public.reviews
-  for select to anon, authenticated using (public.is_vendor_active(vendor_id));
+create policy "Anyone reads reviews of public vendors" on public.reviews
+  for select to anon, authenticated using (public.is_vendor_public(vendor_id));
 create policy "Authors and vendor owners read their reviews" on public.reviews
   for select to authenticated
   using (author_id = (select auth.uid()) or public.owns_vendor(vendor_id));
-create policy "Users review active vendors they do not own" on public.reviews
+create policy "Users review public vendors they do not own" on public.reviews
   for insert to authenticated
   with check (
     author_id = (select auth.uid())
-    and public.is_vendor_active(vendor_id)
+    and public.is_vendor_public(vendor_id)
     and not public.owns_vendor(vendor_id)
   );
 create policy "Authors update their reviews" on public.reviews
@@ -516,18 +598,38 @@ grant usage on schema public, extensions to anon, authenticated, service_role;
 revoke all on
   public.profiles, public.categories, public.event_types, public.cities,
   public.vendors, public.vendor_categories, public.vendor_contacts,
-  public.vendor_images, public.vendor_packages, public.reviews, public.reports
+  public.vendor_images, public.vendor_packages, public.reviews, public.reports,
+  public.public_profiles
 from anon, authenticated;
 
 grant select on
-  public.categories, public.event_types, public.cities, public.vendors,
+  public.categories, public.event_types, public.cities,
   public.vendor_categories, public.vendor_images, public.vendor_packages,
   public.reviews
 to anon;
 
+grant select on public.public_profiles to anon, authenticated, service_role;
+
+-- vendors is readable column by column: every column except location. Queries
+-- must therefore name their columns, "select *" is refused. New columns have to
+-- be added here to become readable. suspended_reason is for owners and admins.
+grant select (
+  id, owner_id, business_name, bio_ar, bio_en, city_id, area_label,
+  approx_location, service_radius_km, price_min, price_max, currency,
+  price_note, instagram, is_verified, is_active, is_suspended, created_at,
+  updated_at
+) on public.vendors to anon;
+
+grant select (
+  id, owner_id, business_name, bio_ar, bio_en, city_id, area_label,
+  approx_location, service_radius_km, price_min, price_max, currency,
+  price_note, instagram, is_verified, is_active, is_suspended,
+  suspended_reason, created_at, updated_at
+), insert, update, delete on public.vendors to authenticated;
+
 grant select, insert, update, delete on
   public.profiles, public.categories, public.event_types, public.cities,
-  public.vendors, public.vendor_categories, public.vendor_contacts,
+  public.vendor_categories, public.vendor_contacts,
   public.vendor_images, public.vendor_packages, public.reviews, public.reports
 to authenticated;
 
@@ -540,17 +642,31 @@ to service_role;
 -- Trigger functions are never called directly.
 revoke execute on function
   public.handle_new_user(), public.set_updated_at(), public.guard_profile(),
-  public.guard_vendor(), public.guard_review()
+  public.promote_vendor_owner(), public.guard_vendor(), public.guard_review()
 from public, anon, authenticated;
 
 revoke execute on function
-  public.is_admin(), public.owns_vendor(uuid), public.is_vendor_active(uuid),
+  public.is_admin(), public.owns_vendor(uuid), public.is_vendor_public(uuid),
   public.get_vendor_contact(uuid),
   public.nearby_vendors(double precision, double precision, text, double precision)
 from public;
 
 grant execute on function
-  public.is_admin(), public.owns_vendor(uuid), public.is_vendor_active(uuid),
+  public.is_admin(), public.owns_vendor(uuid), public.is_vendor_public(uuid),
   public.get_vendor_contact(uuid),
   public.nearby_vendors(double precision, double precision, text, double precision)
 to anon, authenticated, service_role;
+
+revoke execute on function public.get_vendor_location(uuid) from public, anon;
+grant execute on function public.get_vendor_location(uuid) to authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
+-- Promoting the first admin
+-- Roles cannot be changed through the API by anyone but an admin, so the first
+-- one has to be set by hand. Sign up normally, then run this in the Supabase
+-- SQL editor with the right email address:
+--
+--   update public.profiles
+--   set role = 'admin'
+--   where id = (select id from auth.users where email = 'admin@example.com');
+-- ---------------------------------------------------------------------------
