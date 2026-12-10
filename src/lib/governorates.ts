@@ -1,0 +1,22 @@
+/** The governorates of Iraq, by the slug of their capital. For search engines. */
+export const governorates: Record<string, { ar: string; en: string } | undefined> = {
+  nasiriyah: { ar: "ذي قار", en: "Dhi Qar" },
+  baghdad: { ar: "بغداد", en: "Baghdad" },
+  basra: { ar: "البصرة", en: "Basra" },
+  najaf: { ar: "النجف", en: "Najaf" },
+  karbala: { ar: "كربلاء", en: "Karbala" },
+  erbil: { ar: "أربيل", en: "Erbil" },
+  mosul: { ar: "نينوى", en: "Nineveh" },
+  sulaymaniyah: { ar: "السليمانية", en: "Sulaymaniyah" },
+  duhok: { ar: "دهوك", en: "Duhok" },
+  kirkuk: { ar: "كركوك", en: "Kirkuk" },
+  tikrit: { ar: "صلاح الدين", en: "Saladin" },
+  ramadi: { ar: "الأنبار", en: "Anbar" },
+  baqubah: { ar: "ديالى", en: "Diyala" },
+  kut: { ar: "واسط", en: "Wasit" },
+  hillah: { ar: "بابل", en: "Babil" },
+  diwaniyah: { ar: "القادسية", en: "Al-Qadisiyah" },
+  samawah: { ar: "المثنى", en: "Muthanna" },
+  amarah: { ar: "ميسان", en: "Maysan" },
+  halabja: { ar: "حلبجة", en: "Halabja" },
+};

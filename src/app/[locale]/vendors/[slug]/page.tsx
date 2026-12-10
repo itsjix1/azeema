@@ -8,8 +8,10 @@ import { TextLink } from "@/components/ui/text-link";
 import { VendorDetails } from "@/components/vendor/page/vendor-details";
 import type { AppLocale } from "@/i18n/routing";
 import { getAlternates } from "@/lib/alternates";
+import { governorates } from "@/lib/governorates";
 import { withLocale } from "@/lib/paths";
 import { getVendorRating, type VendorRating } from "@/lib/reviews/data";
+import { shareImage } from "@/lib/share-image";
 import { siteUrl } from "@/lib/site-url";
 import { vendorImageUrl } from "@/lib/vendor-images/url";
 import { localize, summarize, toScriptJson } from "@/lib/vendor/format";
@@ -31,13 +33,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const path = `/vendors/${slug}`;
   const title = await getTitle(vendor, locale);
   const description = await getDescription(vendor, locale);
-  const images = vendor.images.slice(0, 1).map(vendorImageUrl);
+  const images = vendor.images.length > 0 ? [vendorImageUrl(vendor.images[0])] : [shareImage];
   return {
     title,
     description,
     alternates: getAlternates(path, locale),
     openGraph: { type: "website", title, description, url: withLocale(path, locale), locale, images },
-    twitter: { card: images.length > 0 ? "summary_large_image" : "summary" },
   };
 }
 
@@ -111,7 +112,7 @@ async function NotPublishedBanner({ params }: Pick<Props, "params">) {
   );
 }
 
-/** For search engines. Must not contain an address, coordinates or a phone number. */
+/** For search engines. Must not contain a place within the city, coordinates or a phone number. */
 async function StructuredData({ vendor }: { vendor: VendorPageData }) {
   const locale = (await getLocale()) as AppLocale;
   const path = withLocale(`/vendors/${vendor.slug}`, locale);
@@ -126,7 +127,16 @@ async function StructuredData({ vendor }: { vendor: VendorPageData }) {
     description: await getDescription(vendor, locale),
     url: new URL(path, siteUrl).href,
     ...(vendor.images.length > 0 && { image: vendor.images.map(vendorImageUrl) }),
-    ...(vendor.city && { areaServed: { "@type": "City", name: vendor.city[locale] } }),
+    ...(vendor.city && {
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: vendor.city[locale],
+        // Not known for cities that admins have added.
+        addressRegion: governorates[vendor.city.slug]?.[locale],
+        addressCountry: vendor.city.countryCode,
+      },
+      areaServed: { "@type": "City", name: vendor.city[locale] },
+    }),
     // Google allows this because the reviews are written by users of this
     // site, which the reviewed businesses do not control, and are on the page.
     // https://developers.google.com/search/docs/appearance/structured-data/review-snippet

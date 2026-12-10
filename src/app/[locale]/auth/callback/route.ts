@@ -6,9 +6,9 @@ import { safeNextPath, withLocale } from "@/lib/paths";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Where the links in confirmation and password reset emails lead. Turns the
- * link into a session. `code` only works in the browser that asked for the
- * email; `token_hash` works anywhere but needs customised email templates.
+ * Where Google, and the links in emails, lead. Turns either into a session.
+ * `code` only works in the browser that asked for it; `token_hash` works
+ * anywhere, and is what the templates in supabase/templates use.
  */
 export async function GET(
   request: NextRequest,
@@ -20,8 +20,8 @@ export async function GET(
   const query = request.nextUrl.searchParams;
   const code = query.get("code");
   const tokenHash = query.get("token_hash");
-  const isRecovery =
-    query.get("next") === "/reset-password" || query.get("type") === "recovery";
+  const type = query.get("type");
+  const isRecovery = query.get("next") === "/reset-password" || type === "recovery";
 
   const supabase = await createClient();
   let isSignedIn = false;
@@ -31,12 +31,15 @@ export async function GET(
   } else if (tokenHash) {
     const { error } = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
-      type: isRecovery ? "recovery" : "email",
+      type: isRecovery ? "recovery" : type === "email_change" ? "email_change" : "email",
     });
     isSignedIn = !error;
   }
 
   const next = isRecovery ? "/reset-password" : safeNextPath(query.get("next"));
-  const failed = isRecovery ? "/forgot-password?error=link" : "/login?error=link";
-  redirect(withLocale(isSignedIn ? next : failed, locale));
+  if (isSignedIn) redirect(withLocale(next, locale));
+  if (isRecovery) redirect(withLocale("/forgot-password?error=link", locale));
+  const failure = new URLSearchParams({ error: query.get("via") === "google" ? "google" : "link" });
+  if (next !== "/") failure.set("next", next);
+  redirect(withLocale(`/login?${failure}`, locale));
 }

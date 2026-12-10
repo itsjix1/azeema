@@ -154,8 +154,12 @@
     "haveAccount": "Already have an account?",
     "goToAccount": "Go to my account",
     "signupSent": "Check your email and open the link we sent to confirm your account. If you already have an account, log in instead.",
-    "resetSent": "If there is an account with this email, we have sent it a link. Open it in this same browser.",
+    "resetSent": "If there is an account with this email, we have sent it a link.",
     "resetDone": "Your new password has been saved.",
+    "google": "Continue with Google",
+    "or": "or",
+    "legalNote": "By creating an account you accept our <terms>terms of use</terms>. Our <privacy>privacy policy</privacy> explains what we store about you.",
+    "accountDeleted": "Your account has been deleted.",
     "errors": {
       "invalidCredentials": "Wrong email or password.",
       "emailNotConfirmed": "Your email is not confirmed yet. Open the link in the email we sent you.",
@@ -170,7 +174,8 @@
       "linkExpired": "This link is invalid or has expired. Ask for a new one.",
       "confirmFailed": "We could not log you in from that link. If you have just confirmed your email, log in below.",
       "network": "We could not connect. Check your internet and try again.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "googleFailed": "We could not log you in with Google. Try again, or use your email."
     }
   },
   "Account": {
@@ -193,7 +198,23 @@
     "signOut": "Sign out",
     "signOutError": "We could not sign you out. Try again.",
     "loadError": "We could not load your account. Reload the page to try again.",
-    "adminPanel": "Open the admin panel"
+    "adminPanel": "Open the admin panel",
+    "deletion": {
+      "title": "Delete my account",
+      "text": "This permanently deletes your account, your listing with its photos, contact details and packages, and every review written by you or about your listing.",
+      "confirm": "I understand that this cannot be undone.",
+      "delete": "Delete my account for good",
+      "deleting": "Deleting…",
+      "cancel": "Cancel",
+      "errors": {
+        "blocked": "Your account is banned or your listing is suspended, so you cannot delete your account yourself. Contact us to have it deleted.",
+        "lastAdmin": "You are the only admin. Make someone else an admin before you delete your account.",
+        "notConfirmed": "First confirm that you understand that this cannot be undone.",
+        "signedOut": "You have been signed out. Log in again, then try again.",
+        "notAllowed": "You cannot do this right now. If you think this is a mistake, contact us.",
+        "generic": "We could not delete all of your account. Try again."
+      }
+    }
   },
   "VendorImages": {
     "title": "Photos",
@@ -580,5 +601,14 @@
       "network": "Could not connect. Check your internet and try again.",
       "generic": "Something went wrong. Try again."
     }
+  },
+  "Legal": {
+    "label": "Legal pages",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "pageTitle": "{title} | Azeema",
+    "updated": "Last updated: {date}",
+    "contactTitle": "Contact us",
+    "contactText": "For any question or request, write to us at:"
   }
 }

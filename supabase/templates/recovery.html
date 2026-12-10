@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>اختر كلمة مرور جديدة | Choose a new password</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#f3e6d8;font-family:'Segoe UI',Tahoma,Arial,sans-serif">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f3e6d8">
+      <tr>
+        <td align="center" style="padding:24px 12px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background-color:#fbf5ee;border-radius:16px">
+          <tr>
+            <td align="center" dir="rtl" style="padding:24px 28px;background-color:#7a2e1f;border-radius:16px 16px 0 0;color:#fbf5ee;font-size:24px;font-weight:bold">عزيمة &nbsp;·&nbsp; Azeema</td>
+          </tr>
+          <tr>
+            <td lang="ar" dir="rtl" style="padding:28px 28px 32px;border-top:1px solid #e8d9ca;text-align:right">
+              <h1 style="margin:0 0 12px;font-size:22px;line-height:1.5;color:#2b1a14">اختر كلمة مرور جديدة</h1>
+              <p style="margin:0 0 24px;font-size:16px;line-height:1.7;color:#2b1a14">اضغط الزر لاختيار كلمة مرور جديدة لحسابك في عزيمة.</p>
+              <p style="margin:0 0 24px">
+                {{ if eq .RedirectTo .SiteURL }}<a href="{{ .SiteURL }}/ar/auth/callback?token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;padding:14px 28px;border-radius:999px;background-color:#7a2e1f;color:#fbf5ee;font-size:16px;font-weight:bold;text-decoration:none">اختيار كلمة مرور جديدة</a>{{ else }}<a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;padding:14px 28px;border-radius:999px;background-color:#7a2e1f;color:#fbf5ee;font-size:16px;font-weight:bold;text-decoration:none">اختيار كلمة مرور جديدة</a>{{ end }}
+              </p>
+              <p style="margin:0;font-size:14px;line-height:1.7;color:#6b5448">إذا لم تطلب ذلك فتجاهل هذه الرسالة، ولن تتغير كلمة المرور.</p>
+            </td>
+          </tr>
+          <tr>
+            <td lang="en" dir="ltr" style="padding:28px 28px 32px;border-top:1px solid #e8d9ca;text-align:left">
+              <h1 style="margin:0 0 12px;font-size:22px;line-height:1.5;color:#2b1a14">Choose a new password</h1>
+              <p style="margin:0 0 24px;font-size:16px;line-height:1.7;color:#2b1a14">Press the button to choose a new password for your Azeema account.</p>
+              <p style="margin:0 0 24px">
+                {{ if eq .RedirectTo .SiteURL }}<a href="{{ .SiteURL }}/en/auth/callback?token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;padding:14px 28px;border-radius:999px;background-color:#7a2e1f;color:#fbf5ee;font-size:16px;font-weight:bold;text-decoration:none">Choose a new password</a>{{ else }}<a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;padding:14px 28px;border-radius:999px;background-color:#7a2e1f;color:#fbf5ee;font-size:16px;font-weight:bold;text-decoration:none">Choose a new password</a>{{ end }}
+              </p>
+              <p style="margin:0;font-size:14px;line-height:1.7;color:#6b5448">If you did not ask for this, ignore this email and your password will stay the same.</p>
+            </td>
+          </tr>
+        </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

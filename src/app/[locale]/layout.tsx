@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Amiri, Fraunces, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { SiteFooter } from "@/components/site-footer";
 import { localeDirection, routing } from "@/i18n/routing";
+import { shareImage } from "@/lib/share-image";
 import { siteUrl } from "@/lib/site-url";
 import "../globals.css";
 
@@ -34,8 +36,23 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("Site");
-  return { metadataBase: new URL(siteUrl), title: t("name"), description: t("tagline") };
+  const [t, locale] = await Promise.all([getTranslations("Site"), getLocale()]);
+  return {
+    metadataBase: new URL(siteUrl),
+    title: t("name"),
+    description: t("tagline"),
+    manifest: "/manifest.webmanifest",
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "48x48" },
+        { url: "/icon.svg", type: "image/svg+xml" },
+      ],
+      apple: "/apple-touch-icon.png",
+    },
+    // A page with its own openGraph replaces all of this one.
+    openGraph: { type: "website", siteName: t("name"), locale, images: [shareImage] },
+    twitter: { card: "summary_large_image" },
+  };
 }
 
 export default async function LocaleLayout({
@@ -51,8 +68,11 @@ export default async function LocaleLayout({
       dir={localeDirection[locale]}
       className={`${plexArabic.variable} ${amiri.variable} ${fraunces.variable}`}
     >
-      <body className="min-h-dvh bg-cream font-body text-espresso antialiased">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+      <body className="flex min-h-dvh flex-col bg-cream font-body text-espresso antialiased">
+        <NextIntlClientProvider>
+          <div className="flex-1">{children}</div>
+          <SiteFooter />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

@@ -31,5 +31,6 @@ npm run test:all   # both
 - `src/app/[locale]/`: pages
 - `src/i18n/`: routing, navigation and formatting
 - `messages/`: translations
-- `supabase/`: database migrations, seed data and database tests
+- `supabase/`: database migrations, seed data, email templates and database tests
 - `tests/`: browser tests
+- `public/`: icons and the sharing image, made by `scripts/brand-assets.mjs`

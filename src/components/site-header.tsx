@@ -7,6 +7,7 @@ import { withLocale } from "@/lib/paths";
 import { getUserId } from "@/lib/supabase/server";
 import { LoginLink } from "./auth/login-link";
 import { LanguageSwitcher } from "./language-switcher";
+import { Logo } from "./logo";
 import { Button } from "./ui/button";
 
 const accountClasses =
@@ -19,8 +20,13 @@ export function SiteHeader() {
   return (
     <header className="border-b border-line">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-        <Link href="/" className="font-display text-2xl font-bold text-cocoa">
-          {t("Site.name")}
+        <Link
+          href="/"
+          className="flex items-center gap-2 font-display text-2xl font-bold text-cocoa"
+        >
+          <Logo className="size-8 shrink-0 sm:size-9" />
+          {/* There is no room for it on the smallest phones. */}
+          <span className="max-[22.4rem]:sr-only">{t("Site.name")}</span>
         </Link>
         <div className="flex items-center gap-2 sm:gap-5">
           <Suspense>

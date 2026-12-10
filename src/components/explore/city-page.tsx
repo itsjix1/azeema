@@ -7,6 +7,7 @@ import { getAlternates } from "@/lib/alternates";
 import { getCategories, getCities } from "@/lib/explore/data";
 import { explorePath, parseFilters, type Place, type SearchParams } from "@/lib/explore/query";
 import { withLocale } from "@/lib/paths";
+import { shareImage } from "@/lib/share-image";
 import { ExploreView, getExploreTitle } from "./explore-view";
 
 // The results in a city: one page for all the categories, and one for each.
@@ -43,7 +44,14 @@ export async function getCityMetadata(params: Params): Promise<Metadata> {
     title,
     description,
     alternates: getAlternates(path, locale),
-    openGraph: { type: "website", title, description, url: withLocale(path, locale), locale },
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      url: withLocale(path, locale),
+      locale,
+      images: [shareImage],
+    },
   };
 }
 

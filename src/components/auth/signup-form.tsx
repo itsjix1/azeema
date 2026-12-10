@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import { Notice } from "../ui/notice";
 import { TextLink } from "../ui/text-link";
 import { AuthForm } from "./auth-form";
+import { GoogleButton } from "./google-button";
+import { LegalNote } from "./legal-note";
 import { useNext } from "./use-next";
 
 export function SignupForm() {
@@ -18,21 +20,25 @@ export function SignupForm() {
       {isSent ? (
         <Notice tone="success">{t("signupSent")}</Notice>
       ) : (
-        <AuthForm
-          email
-          password="new"
-          submitLabel={t("signup")}
-          onSubmit={async (values) => {
-            const { data, error } = await createClient().auth.signUp({
-              ...values,
-              options: { emailRedirectTo: next.callbackUrl() },
-            });
-            // There is a session only if email confirmation is turned off.
-            if (data.session) next.go();
-            else if (!error) setIsSent(true);
-            return { error };
-          }}
-        />
+        <>
+          <GoogleButton />
+          <AuthForm
+            email
+            password="new"
+            submitLabel={t("signup")}
+            onSubmit={async (values) => {
+              const { data, error } = await createClient().auth.signUp({
+                ...values,
+                options: { emailRedirectTo: next.callbackUrl() },
+              });
+              // There is a session only if email confirmation is turned off.
+              if (data.session) next.go();
+              else if (!error) setIsSent(true);
+              return { error };
+            }}
+          />
+          <LegalNote />
+        </>
       )}
       <p>
         {t("haveAccount")}{" "}

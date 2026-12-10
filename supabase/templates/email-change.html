@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>أكّد تغيير بريدك الإلكتروني | Confirm your new email</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#f3e6d8;font-family:'Segoe UI',Tahoma,Arial,sans-serif">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f3e6d8">
+      <tr>
+        <td align="center" style="padding:24px 12px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background-color:#fbf5ee;border-radius:16px">
+          <tr>
+            <td align="center" dir="rtl" style="padding:24px 28px;background-color:#7a2e1f;border-radius:16px 16px 0 0;color:#fbf5ee;font-size:24px;font-weight:bold">عزيمة &nbsp;·&nbsp; Azeema</td>
+          </tr>
+          <tr>
+            <td lang="ar" dir="rtl" style="padding:28px 28px 32px;border-top:1px solid #e8d9ca;text-align:right">
+              <h1 style="margin:0 0 12px;font-size:22px;line-height:1.5;color:#2b1a14">أكّد تغيير بريدك الإلكتروني</h1>
+              <p style="margin:0 0 24px;font-size:16px;line-height:1.7;color:#2b1a14">طُلب تغيير بريد حسابك في عزيمة من <bdi dir="ltr">{{ .Email }}</bdi> إلى <bdi dir="ltr">{{ .NewEmail }}</bdi>. اضغط الزر لتأكيد التغيير. قد نرسل رسالة إلى كل من البريدين، وعندها يجب تأكيدهما معًا.</p>
+              <p style="margin:0 0 24px">
+                {{ if eq .RedirectTo .SiteURL }}<a href="{{ .SiteURL }}/ar/auth/callback?token_hash={{ .TokenHash }}&amp;type=email_change" style="display:inline-block;padding:14px 28px;border-radius:999px;background-color:#7a2e1f;color:#fbf5ee;font-size:16px;font-weight:bold;text-decoration:none">تأكيد التغيير</a>{{ else }}<a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=email_change" style="display:inline-block;padding:14px 28px;border-radius:999px;background-color:#7a2e1f;color:#fbf5ee;font-size:16px;font-weight:bold;text-decoration:none">تأكيد التغيير</a>{{ end }}
+              </p>
+              <p style="margin:0;font-size:14px;line-height:1.7;color:#6b5448">إذا لم تطلب ذلك فلا تضغط الزر، وغيّر كلمة المرور.</p>
+            </td>
+          </tr>
+          <tr>
+            <td lang="en" dir="ltr" style="padding:28px 28px 32px;border-top:1px solid #e8d9ca;text-align:left">
+              <h1 style="margin:0 0 12px;font-size:22px;line-height:1.5;color:#2b1a14">Confirm your new email</h1>
+              <p style="margin:0 0 24px;font-size:16px;line-height:1.7;color:#2b1a14">There was a request to change the email of your Azeema account from {{ .Email }} to {{ .NewEmail }}. Press the button to confirm it. We may email both addresses, and then both have to be confirmed.</p>
+              <p style="margin:0 0 24px">
+                {{ if eq .RedirectTo .SiteURL }}<a href="{{ .SiteURL }}/en/auth/callback?token_hash={{ .TokenHash }}&amp;type=email_change" style="display:inline-block;padding:14px 28px;border-radius:999px;background-color:#7a2e1f;color:#fbf5ee;font-size:16px;font-weight:bold;text-decoration:none">Confirm the change</a>{{ else }}<a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=email_change" style="display:inline-block;padding:14px 28px;border-radius:999px;background-color:#7a2e1f;color:#fbf5ee;font-size:16px;font-weight:bold;text-decoration:none">Confirm the change</a>{{ end }}
+              </p>
+              <p style="margin:0;font-size:14px;line-height:1.7;color:#6b5448">If you did not ask for this, do not press the button, and change your password.</p>
+            </td>
+          </tr>
+        </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

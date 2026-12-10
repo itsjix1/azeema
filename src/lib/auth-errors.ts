@@ -11,6 +11,7 @@ export type AuthErrorKey =
   | "blocked"
   | "linkExpired"
   | "confirmFailed"
+  | "googleFailed"
   | "network"
   | "generic";
 

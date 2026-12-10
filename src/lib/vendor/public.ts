@@ -17,7 +17,7 @@ export type VendorPageData = {
   isVerified: boolean;
   bio: Bilingual;
   categories: { ar: string; en: string }[];
-  city: { ar: string; en: string } | null;
+  city: { slug: string; ar: string; en: string; countryCode: string } | null;
   areaLabel: string | null;
   currency: string;
   priceMin: number | null;
@@ -53,6 +53,26 @@ async function getCachedVendor(slug: string): Promise<VendorPageData | null> {
   if (vendor) cacheLife("minutes");
   else cacheLife("seconds");
   return vendor;
+}
+
+const vendorsPerQuery = 1000; // the most that the API returns
+
+/** Every public listing, for search engines. */
+export async function getPublicVendorPages(): Promise<{ slug: string; updatedAt: string }[]> {
+  "use cache";
+  cacheTag(allVendorsTag);
+  cacheLife("minutes");
+  const found: { slug: string; updatedAt: string }[] = [];
+  for (let start = 0; ; start += vendorsPerQuery) {
+    const { data } = await createPublicClient()
+      .from("vendors")
+      .select("slug, updated_at")
+      .order("id")
+      .range(start, start + vendorsPerQuery - 1)
+      .throwOnError();
+    found.push(...data.map(({ slug, updated_at }) => ({ slug, updatedAt: updated_at })));
+    if (data.length < vendorsPerQuery) return found;
+  }
 }
 
 /** The listing with this slug if it belongs to the signed-in user, public or not. */
@@ -97,7 +117,7 @@ type Row = {
   price_note: string | null;
   instagram: string | null;
   is_verified: boolean;
-  cities: Names | null;
+  cities: (Names & { slug: string; country_code: string }) | null;
   // Null for a category that is no longer active.
   vendor_categories: { categories: (Names & { sort_order: number }) | null }[];
   vendor_images: (Ordered & { storage_path: string })[];
@@ -123,7 +143,7 @@ async function fetchVendor(
   let query = supabase
     .from("vendors")
     .select(
-      "id, slug, business_name, bio_ar, bio_en, area_label, price_min, price_max, currency, price_note, instagram, is_verified, cities(name_ar, name_en), vendor_categories(categories(name_ar, name_en, sort_order)), vendor_images(id, storage_path, sort_order), vendor_packages(id, title_ar, title_en, price, description, sort_order)",
+      "id, slug, business_name, bio_ar, bio_en, area_label, price_min, price_max, currency, price_note, instagram, is_verified, cities(slug, name_ar, name_en, country_code), vendor_categories(categories(name_ar, name_en, sort_order)), vendor_images(id, storage_path, sort_order), vendor_packages(id, title_ar, title_en, price, description, sort_order)",
     )
     .eq("slug", slug);
   if (ownerId) query = query.eq("owner_id", ownerId);
@@ -140,7 +160,11 @@ async function fetchVendor(
       .flatMap(({ categories }) => categories ?? [])
       .sort((a, b) => a.sort_order - b.sort_order)
       .map(toNames),
-    city: row.cities && toNames(row.cities),
+    city: row.cities && {
+      ...toNames(row.cities),
+      slug: row.cities.slug,
+      countryCode: row.cities.country_code,
+    },
     areaLabel: row.area_label,
     currency: row.currency,
     priceMin: row.price_min,

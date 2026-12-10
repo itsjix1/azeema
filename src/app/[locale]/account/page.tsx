@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
+import { DeleteAccount } from "@/components/account/delete-account";
 import { DisplayNameForm } from "@/components/account/display-name-form";
 import { SignOutButton } from "@/components/account/sign-out-button";
 import { SiteHeader } from "@/components/site-header";
@@ -68,6 +69,7 @@ async function AccountDetails() {
         <Notice tone="error">{t("loadError")}</Notice>
       )}
       <SignOutButton />
+      <DeleteAccount />
     </>
   );
 }

@@ -39,7 +39,7 @@ const [sweets, decoration] = [
   is_active: true,
   sort_order: index,
 }));
-const basra = { id: cityId, name_ar: "البصرة", name_en: "Basra", location: ewkb(approximate) };
+const basra = { id: cityId, slug: "basra", country_code: "IQ", name_ar: "البصرة", name_en: "Basra", location: ewkb(approximate) };
 
 let lastId = 0;
 function listing(slug, changes = {}) {
@@ -401,10 +401,24 @@ for (const locale of ["ar", "en"]) {
       "@type": "LocalBusiness",
       name: "Name of public-page",
       description: "Cakes for <every> party",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: city,
+        addressRegion: city, // has the same name
+        addressCountry: "IQ",
+      },
       areaServed: { "@type": "City", name: city },
     });
+    // The owner chose to show it, but it is more precise than a city.
+    assert.ok(!json.includes("Al Ashar"));
     assert.equal(image.length, 3);
     assert.equal(new URL(url).pathname, path);
+  });
+
+  inLocale("a listing without photos is shared with the default image", async () => {
+    const { html } = await get(`/${locale}/vendors/arabic-bio`);
+    assert.match(tags(html, /property="og:image"/)[0], /\/og\.png$/);
+    assert.deepEqual(tags(html, /name="twitter:card"/), ["summary_large_image"]);
   });
 
   inLocale("the page fits a small phone", async () => {
