@@ -17,8 +17,7 @@ insert into public.event_types (slug, name_ar, name_en, sort_order) values
   ('condolence-gathering', 'فاتحة',        'Condolence gathering', 6)
 on conflict (slug) do nothing;
 
--- NOTE: the city coordinates below are approximate city centres and MUST be
--- verified before production use.
+-- The other governorate capitals are in a migration, along with these.
 -- st_makepoint takes (longitude, latitude), in that order.
 insert into public.cities (slug, name_ar, name_en, country_code, location) values
   ('nasiriyah', 'الناصرية', 'Nasiriyah', 'IQ', extensions.st_setsrid(extensions.st_makepoint(46.2573, 31.0580), 4326)::extensions.geography),

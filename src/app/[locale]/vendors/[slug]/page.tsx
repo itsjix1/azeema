@@ -4,7 +4,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { TextLink } from "@/components/ui/text-link";
 import { VendorDetails } from "@/components/vendor/page/vendor-details";
-import { routing, type AppLocale } from "@/i18n/routing";
+import type { AppLocale } from "@/i18n/routing";
+import { getAlternates } from "@/lib/alternates";
 import { withLocale } from "@/lib/paths";
 import { siteUrl } from "@/lib/site-url";
 import { vendorImageUrl } from "@/lib/vendor-images/url";
@@ -31,13 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: {
-      canonical: withLocale(path, locale),
-      languages: {
-        ...Object.fromEntries(routing.locales.map((item) => [item, withLocale(path, item)])),
-        "x-default": withLocale(path, routing.defaultLocale),
-      },
-    },
+    alternates: getAlternates(path, locale),
     openGraph: { type: "website", title, description, url: withLocale(path, locale), locale, images },
     twitter: { card: images.length > 0 ? "summary_large_image" : "summary" },
   };

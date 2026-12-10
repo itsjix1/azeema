@@ -1,6 +1,5 @@
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cacheLife, cacheTag } from "next/cache";
-import { getSupabaseEnv } from "@/lib/supabase/env";
+import { createPublicClient } from "@/lib/supabase/public";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import type { Bilingual } from "./format";
 
@@ -49,12 +48,8 @@ async function getCachedVendor(slug: string): Promise<VendorPageData | null> {
   "use cache";
   cacheTag(vendorTag(slug));
 
-  const { url, publishableKey } = getSupabaseEnv();
   // Without a session, row level security only returns public listings.
-  const supabase = createSupabaseClient(url, publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
-  const vendor = await fetchVendor(supabase, slug);
+  const vendor = await fetchVendor(createPublicClient(), slug);
   // Nothing tells the site about changes made by admins in the database, so
   // neither may last long.
   if (vendor) cacheLife("minutes");

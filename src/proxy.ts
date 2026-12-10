@@ -2,6 +2,7 @@ import { hasLocale } from "next-intl";
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "./i18n/routing";
+import { parseCoordinates } from "./lib/explore/query";
 import { withLocale, withoutLocale } from "./lib/paths";
 import { refreshSession } from "./lib/supabase/proxy";
 
@@ -14,6 +15,7 @@ const protectedPaths = [
 ];
 
 const vendorPath = /^\/vendors\/([^/]+)\/?$/;
+const explorePath = /^\/explore\/([^/]+)(?:\/([^/]+))?\/?$/;
 
 type Session = Awaited<ReturnType<typeof refreshSession>>;
 
@@ -30,6 +32,39 @@ async function canSeeVendor({ supabase, userId }: Session, slug: string) {
   // Admins can read every listing, public or not.
   const { data: isPublic } = await supabase.rpc("is_vendor_public", { vendor_id: data.id });
   return isPublic !== false;
+}
+
+/** Whether there is such a city, or "near-me", and such a category if one is given. */
+async function canExplore({ supabase }: Session, city: string, category: string | undefined) {
+  const [cities, categories] = await Promise.all([
+    city === "near-me" ? null : supabase.from("cities").select("slug").eq("slug", city),
+    category === undefined
+      ? null
+      : supabase.from("categories").select("slug").eq("slug", category).eq("is_active", true),
+  ]);
+  // After an error, the page deals with it.
+  return [cities, categories].every((found) => !found || found.error || found.data.length > 0);
+}
+
+/** The address with rounded coordinates, if it has exact ones. The page would repeat them. */
+function withRoundedCoordinates(url: URL): URL | null {
+  const [lat, lng] = ["lat", "lng"].map((name) => url.searchParams.get(name));
+  if (lat === null && lng === null) return null;
+  const point = parseCoordinates(lat, lng);
+  if (point && String(point.lat) === lat && String(point.lng) === lng) return null;
+  const rounded = new URL(url);
+  for (const name of ["lat", "lng"] as const) {
+    if (point) rounded.searchParams.set(name, String(point[name]));
+    else rounded.searchParams.delete(name);
+  }
+  return rounded;
+}
+
+/** A redirect that keeps the cookies of the response it replaces. */
+function redirectTo(url: URL, response: NextResponse) {
+  const redirect = NextResponse.redirect(url);
+  for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+  return redirect;
 }
 
 export default async function proxy(request: NextRequest) {
@@ -49,9 +84,7 @@ export default async function proxy(request: NextRequest) {
   if (isLocalized && protection && !session.userId) {
     const url = new URL(withLocale(protection.signIn, locale), request.url);
     url.searchParams.set("next", path + search);
-    const redirect = NextResponse.redirect(url);
-    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
-    response = redirect;
+    response = redirectTo(url, response);
   }
 
   // A page that has to look something up can no longer answer with status 404.
@@ -59,6 +92,17 @@ export default async function proxy(request: NextRequest) {
   if (isLocalized && slug && !(await canSeeVendor(session, slug))) {
     const url = new URL(withLocale("/vendors/not-found", locale), request.url);
     response = NextResponse.rewrite(url, { request: { headers: request.headers } });
+  }
+
+  const [, city, category] = explorePath.exec(path) ?? [];
+  if (isLocalized && city) {
+    const rounded = city === "near-me" ? withRoundedCoordinates(new URL(request.url)) : null;
+    if (rounded) {
+      response = redirectTo(rounded, response);
+    } else if (!(await canExplore(session, city, category))) {
+      const url = new URL(withLocale("/explore/not-found", locale), request.url);
+      response = NextResponse.rewrite(url, { request: { headers: request.headers } });
+    }
   }
 
   return session.applyTo(response);
