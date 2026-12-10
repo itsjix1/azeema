@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, Camera, ImageIcon, ImagePlus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -35,10 +35,12 @@ type ImageUploaderProps = {
   vendorId: string;
   /** Storage paths in order. */
   initialImages: string[];
+  /** Called with the saved images when they or the uploads change. Must be stable. */
+  onChange?: (state: { images: string[]; isUploading: boolean }) => void;
 };
 
 /** Adds, reorders and deletes the images of a vendor. Changes are saved at once. */
-export function ImageUploader({ vendorId, initialImages }: ImageUploaderProps) {
+export function ImageUploader({ vendorId, initialImages, onChange }: ImageUploaderProps) {
   const t = useTranslations("VendorImages");
   const [images, setImages] = useState(initialImages);
   const [uploads, setUploads] = useState<Upload[]>([]);
@@ -55,6 +57,11 @@ export function ImageUploader({ vendorId, initialImages }: ImageUploaderProps) {
   const activeUploads = uploads.filter((upload) => !upload.error).length;
   const count = images.length + activeUploads;
   const isFull = count >= maxVendorImages;
+  const isUploading = activeUploads > 0;
+
+  useEffect(() => {
+    onChange?.({ images, isUploading });
+  }, [onChange, images, isUploading]);
 
   async function reload() {
     const current = await listVendorImages(vendorId);

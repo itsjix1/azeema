@@ -30,11 +30,7 @@ export function SiteHeader() {
           <Suspense fallback={<span className="min-w-11" />}>
             <AccountLink />
           </Suspense>
-          <Button
-            href={`${withLocale("/", locale)}#list-your-service`}
-            size="sm"
-            className="max-sm:px-3"
-          >
+          <Button href={withLocale("/vendor/new", locale)} size="sm" className="max-sm:px-3">
             <span className="sm:hidden">{t("Home.listServiceShort")}</span>
             <span className="max-sm:hidden">{t("Home.listService")}</span>
           </Button>

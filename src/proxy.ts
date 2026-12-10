@@ -7,7 +7,11 @@ import { refreshSession } from "./lib/supabase/proxy";
 
 const handleI18n = createMiddleware(routing);
 
-const protectedPaths = /^\/account(?:\/|$)/;
+// Pages for signed-in users, and where to send everyone else.
+const protectedPaths = [
+  { path: /^\/(?:account|dashboard)(?:\/|$)/, signIn: "/login" },
+  { path: /^\/vendor\/new(?:\/|$)/, signIn: "/signup" },
+];
 
 export default async function proxy(request: NextRequest) {
   // The session comes first: next-intl copies the request headers into its
@@ -21,8 +25,9 @@ export default async function proxy(request: NextRequest) {
   const path = withoutLocale(pathname);
 
   // For a proper HTTP redirect. The pages check the session themselves too.
-  if (hasLocale(routing.locales, locale) && protectedPaths.test(path) && !session.isSignedIn) {
-    const url = new URL(withLocale("/login", locale), request.url);
+  const protection = protectedPaths.find((item) => item.path.test(path));
+  if (hasLocale(routing.locales, locale) && protection && !session.isSignedIn) {
+    const url = new URL(withLocale(protection.signIn, locale), request.url);
     url.searchParams.set("next", path + search);
     const redirect = NextResponse.redirect(url);
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);

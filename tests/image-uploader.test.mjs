@@ -6,12 +6,10 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import puppeteer from "puppeteer-core";
 import sharp from "sharp";
 import { acceptedImageTypes } from "../src/lib/vendor-images/prepare-image.ts";
+import { startApp } from "./app.mjs";
 
-const projectDir = fileURLToPath(new URL("..", import.meta.url));
 const vendorId = "22222222-2222-2222-2222-222222222222";
 const maxImages = 12;
 
@@ -107,11 +105,7 @@ const supabase = createServer(async (request, response) => {
 // ---------------------------------------------------------------------------
 const phone = { width: 375, height: 740, isMobile: true, hasTouch: true };
 const photos = [];
-let app, appServer, appUrl, browser, page, tempDir, wrongTypeFile, corruptFile;
-
-/** @returns the port */
-const listen = (server) =>
-  new Promise((resolve) => server.listen(0, () => resolve(server.address().port)));
+let app, appUrl, page, tempDir, wrongTypeFile, corruptFile;
 
 before(async () => {
   tempDir = await mkdtemp(path.join(tmpdir(), "image-uploader-"));
@@ -128,33 +122,15 @@ before(async () => {
   corruptFile = path.join(tempDir, "corrupt.jpg");
   await writeFile(corruptFile, "not an image");
 
-  // These take precedence over .env.local, so no real project is contacted.
-  process.env.NEXT_PUBLIC_SUPABASE_URL = `http://localhost:${await listen(supabase)}`;
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "test-key";
-  process.env.TEST_PAGES = "1";
-  process.env.NODE_ENV = "development";
-  const { default: next } = await import("next");
-  let handle;
-  appServer = createServer((request, response) => handle(request, response));
-  const port = await listen(appServer);
-  app = next({ dev: true, dir: projectDir, port, httpServer: appServer });
-  await app.prepare();
-  handle = app.getRequestHandler();
-  appUrl = `http://localhost:${port}`;
-
-  browser = await puppeteer.launch({ channel: "chrome", headless: true });
-  page = await browser.newPage();
+  app = await startApp({ supabase });
+  appUrl = app.appUrl;
+  page = await app.browser.newPage();
   page.setDefaultTimeout(60_000); // the first load compiles the page
   await page.setViewport(phone);
 });
 
 after(async () => {
-  await browser?.close();
   await app?.close();
-  for (const server of [appServer, supabase]) {
-    server?.closeAllConnections();
-    server?.close();
-  }
   if (tempDir) await rm(tempDir, { recursive: true, force: true });
 });
 

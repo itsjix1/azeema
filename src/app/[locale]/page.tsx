@@ -1,9 +1,10 @@
 import { Cake, Camera, Coffee, CookingPot, Flower2 } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { LocationSearch } from "@/components/location-search";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { CategoryTile } from "@/components/ui/category-tile";
+import { withLocale } from "@/lib/paths";
 
 // Matches the seeded category slugs; will come from the database later.
 const categories = [
@@ -15,7 +16,7 @@ const categories = [
 ] as const;
 
 export default async function HomePage() {
-  const t = await getTranslations();
+  const [t, locale] = await Promise.all([getTranslations(), getLocale()]);
 
   return (
     <>
@@ -43,15 +44,14 @@ export default async function HomePage() {
         </section>
 
         <section
-          id="list-your-service"
           aria-labelledby="vendor-cta"
-          className="flex scroll-mt-4 flex-col items-center gap-4 rounded-2xl bg-blush px-6 py-12 text-center"
+          className="flex flex-col items-center gap-4 rounded-2xl bg-blush px-6 py-12 text-center"
         >
           <h2 id="vendor-cta" className="font-display text-2xl font-bold sm:text-3xl">
             {t("Home.vendorTitle")}
           </h2>
           <p className="max-w-prose">{t("Home.vendorText")}</p>
-          <Button>{t("Home.listService")}</Button>
+          <Button href={withLocale("/vendor/new", locale)}>{t("Home.listService")}</Button>
         </section>
       </main>
     </>
