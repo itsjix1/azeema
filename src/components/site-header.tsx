@@ -1,11 +1,20 @@
 import { Suspense } from "react";
-import { useTranslations } from "next-intl";
+import { CircleUser } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { withLocale } from "@/lib/paths";
+import { getUserId } from "@/lib/supabase/server";
+import { LoginLink } from "./auth/login-link";
 import { LanguageSwitcher } from "./language-switcher";
 import { Button } from "./ui/button";
 
+const accountClasses =
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 text-sm text-cocoa";
+
 export function SiteHeader() {
   const t = useTranslations();
+  const locale = useLocale();
 
   return (
     <header className="border-b border-line">
@@ -13,15 +22,36 @@ export function SiteHeader() {
         <Link href="/" className="font-display text-2xl font-bold text-cocoa">
           {t("Site.name")}
         </Link>
-        <div className="flex items-center gap-3 sm:gap-5">
+        <div className="flex items-center gap-2 sm:gap-5">
           <Suspense>
             <LanguageSwitcher />
           </Suspense>
-          <Button href="#list-your-service" size="sm">
+          {/* Depends on the session, so it is left out of the static page. */}
+          <Suspense fallback={<span className="min-w-11" />}>
+            <AccountLink />
+          </Suspense>
+          {/* On small screens there is no room; the home page has this button too. */}
+          <Button
+            href={`${withLocale("/", locale)}#list-your-service`}
+            size="sm"
+            className="max-sm:hidden"
+          >
             {t("Home.listService")}
           </Button>
         </div>
       </div>
     </header>
+  );
+}
+
+async function AccountLink() {
+  const [t, userId] = await Promise.all([getTranslations("Account"), getUserId()]);
+  if (!userId) return <LoginLink className={accountClasses} />;
+
+  return (
+    <Link href="/account" className={accountClasses}>
+      <CircleUser aria-hidden className="size-6" />
+      <span className="max-sm:sr-only">{t("title")}</span>
+    </Link>
   );
 }

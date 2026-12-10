@@ -27,5 +27,64 @@
   },
   "Reviews": {
     "anonymousAuthor": "Azeema user"
+  },
+  "Auth": {
+    "loginTitle": "Log in",
+    "signupTitle": "Create an account",
+    "forgotTitle": "Forgot your password?",
+    "forgotText": "Enter your email and we will send you a link to choose a new password.",
+    "resetTitle": "Choose a new password",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 8 characters.",
+    "pending": "Please wait…",
+    "login": "Log in",
+    "signup": "Sign up",
+    "forgotLink": "Forgot your password?",
+    "sendResetLink": "Send reset link",
+    "savePassword": "Save password",
+    "noAccount": "New to Azeema?",
+    "haveAccount": "Already have an account?",
+    "goToAccount": "Go to my account",
+    "signupSent": "Check your email and open the link we sent to confirm your account. If you already have an account, log in instead.",
+    "resetSent": "If there is an account with this email, we have sent it a link. Open it in this same browser.",
+    "resetDone": "Your new password has been saved.",
+    "errors": {
+      "invalidCredentials": "Wrong email or password.",
+      "emailNotConfirmed": "Your email is not confirmed yet. Open the link in the email we sent you.",
+      "rateLimit": "Too many attempts. Wait a few minutes, then try again.",
+      "emailRateLimit": "We cannot send more emails right now. Try again in an hour.",
+      "invalidEmail": "We cannot use this email address. Check it and try again.",
+      "emailTaken": "There is already an account with this email. Log in instead.",
+      "weakPassword": "This password is too easy to guess. Choose a longer one.",
+      "samePassword": "Choose a password different from your current one.",
+      "signupDisabled": "Signing up is not available right now.",
+      "blocked": "This account has been blocked.",
+      "linkExpired": "This link is invalid or has expired. Ask for a new one.",
+      "confirmFailed": "We could not log you in from that link. If you have just confirmed your email, log in below.",
+      "network": "We could not connect. Check your internet and try again.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "Account": {
+    "title": "My account",
+    "displayName": "Display name",
+    "displayNameHint": "Shown publicly with your reviews. You can leave it empty.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saveResult": {
+      "saved": "Saved.",
+      "tooLong": "This name is too long.",
+      "error": "We could not save your name. Try again."
+    },
+    "role": "Account type",
+    "roles": {
+      "customer": "Customer",
+      "vendor": "Service provider",
+      "admin": "Admin"
+    },
+    "signOut": "Sign out",
+    "signOutError": "We could not sign you out. Try again.",
+    "loadError": "We could not load your account. Reload the page to try again."
   }
 }
