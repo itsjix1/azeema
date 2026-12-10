@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 const tones = {
-  error: "bg-blush text-cocoa-dark",
-  success: "bg-verified-bg text-verified",
+  error: "bg-danger-bg text-danger",
+  success: "bg-success-bg text-success",
 };
 
 type NoticeProps = { tone: keyof typeof tones; children: ReactNode };

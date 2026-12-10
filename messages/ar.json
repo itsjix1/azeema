@@ -11,6 +11,7 @@
   "Home": {
     "heroTitle": "لمناسبات تبقى في الذاكرة",
     "listService": "أضف خدمتك",
+    "listServiceShort": "أضف خدمتك",
     "searchLabel": "موقع المناسبة",
     "searchPlaceholder": "أين مناسبتك؟",
     "searchButton": "بحث",
@@ -26,7 +27,8 @@
     "hospitality": "ضيافة"
   },
   "Reviews": {
-    "anonymousAuthor": "مستخدم عزيمة"
+    "anonymousAuthor": "مستخدم عزيمة",
+    "rating": "التقييم {rating} من 5"
   },
   "Auth": {
     "loginTitle": "تسجيل الدخول",

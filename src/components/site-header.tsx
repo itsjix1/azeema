@@ -30,13 +30,13 @@ export function SiteHeader() {
           <Suspense fallback={<span className="min-w-11" />}>
             <AccountLink />
           </Suspense>
-          {/* On small screens there is no room; the home page has this button too. */}
           <Button
             href={`${withLocale("/", locale)}#list-your-service`}
             size="sm"
-            className="max-sm:hidden"
+            className="max-sm:px-3"
           >
-            {t("Home.listService")}
+            <span className="sm:hidden">{t("Home.listServiceShort")}</span>
+            <span className="max-sm:hidden">{t("Home.listService")}</span>
           </Button>
         </div>
       </div>

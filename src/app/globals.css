@@ -12,10 +12,15 @@
   --color-cocoa-dark: #5e2216; /* primary hover */
   --color-espresso: #2b1a14; /* main text */
   --color-muted: #6b5448; /* secondary text */
-  --color-line: #e8d9ca; /* borders */
-  --color-gold: #c98a2b; /* rating stars */
+  --color-line: #e8d9ca; /* decorative borders */
+  --color-line-strong: #9a7f6b; /* input borders */
+  --color-gold: #a06a14; /* rating stars */
   --color-verified: #2f6b4f;
   --color-verified-bg: #e4efe8;
+  --color-danger: #9b1c1c;
+  --color-danger-bg: #f8dcd6;
+  --color-success: #4a6324;
+  --color-success-bg: #e9edd3;
 }
 
 @theme inline {

@@ -9,7 +9,7 @@ export function LocationSearch() {
   return (
     <div
       role="search"
-      className="flex w-full max-w-xl items-center gap-2 rounded-full border border-line bg-cream p-1.5 ps-4 focus-within:border-cocoa"
+      className="flex w-full max-w-xl items-center gap-2 rounded-full border border-line-strong bg-cream p-1.5 ps-4 focus-within:border-cocoa"
     >
       <MapPin aria-hidden className="size-5 shrink-0 text-cocoa" />
       <input

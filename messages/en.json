@@ -11,6 +11,7 @@
   "Home": {
     "heroTitle": "Gatherings worth remembering",
     "listService": "List your service",
+    "listServiceShort": "List service",
     "searchLabel": "Event location",
     "searchPlaceholder": "Where is your event?",
     "searchButton": "Search",
@@ -26,7 +27,8 @@
     "hospitality": "Hospitality"
   },
   "Reviews": {
-    "anonymousAuthor": "Azeema user"
+    "anonymousAuthor": "Azeema user",
+    "rating": "Rated {rating} out of 5"
   },
   "Auth": {
     "loginTitle": "Log in",
