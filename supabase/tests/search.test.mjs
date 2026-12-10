@@ -23,6 +23,7 @@ const geonames = {
   diwaniyah: [31.99289, 44.92552],
   duhok: [36.86608, 42.9879],
   erbil: [36.19117, 44.00943],
+  halabja: [35.17778, 45.98611],
   hillah: [32.46367, 44.41963],
   karbala: [32.61603, 44.02488],
   kirkuk: [35.46806, 44.39222],
@@ -41,7 +42,7 @@ const cities = await rowsOf(
      extensions.st_x(location::extensions.geometry) as lng
    from public.cities order by slug`,
 );
-test("Cities: all 18 are there, and nothing else", () =>
+test("Cities: all 19 are there, and nothing else", () =>
   assert.deepEqual(
     cities.map(({ slug }) => slug),
     Object.keys(geonames),
@@ -184,6 +185,8 @@ test("Result: no coordinates, ids or contact details", () =>
     "is_verified",
     "price_max",
     "price_min",
+    "rating",
+    "review_count",
     "slug",
   ]));
 

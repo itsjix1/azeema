@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
+import { OwnReviews } from "@/components/reviews/own-reviews";
 import { SiteHeader } from "@/components/site-header";
 import { Notice } from "@/components/ui/notice";
 import { Dashboard } from "@/components/vendor/listing/dashboard";
@@ -14,7 +15,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("dashboardTitle") };
 }
 
-export default async function DashboardPage() {
+type Props = PageProps<"/[locale]/dashboard">;
+
+export default async function DashboardPage({ searchParams }: Props) {
   const t = await getTranslations("Listing");
 
   return (
@@ -23,14 +26,14 @@ export default async function DashboardPage() {
       <main className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-8 sm:py-14">
         <h1 className="font-display text-3xl font-bold">{t("dashboardTitle")}</h1>
         <Suspense fallback={<div className="min-h-96" />}>
-          <OwnDashboard />
+          <OwnDashboard searchParams={searchParams} />
         </Suspense>
       </main>
     </>
   );
 }
 
-async function OwnDashboard() {
+async function OwnDashboard({ searchParams }: Pick<Props, "searchParams">) {
   const [locale, userId] = await Promise.all([getLocale(), getUserId()]);
   if (!userId) redirect(withLocale("/login?next=/dashboard", locale));
 
@@ -47,5 +50,16 @@ async function OwnDashboard() {
   const [vendor, ban, lookups] = data;
   if (!vendor) redirect(withLocale("/vendor/new", locale));
 
-  return <Dashboard vendor={vendor} ban={ban} lookups={lookups} />;
+  return (
+    <>
+      <Dashboard vendor={vendor} ban={ban} lookups={lookups} />
+      <Suspense fallback={<div className="min-h-40" />}>
+        <OwnReviews
+          vendorId={vendor.id}
+          vendorName={vendor.values.basics.businessName}
+          searchParams={searchParams}
+        />
+      </Suspense>
+    </>
+  );
 }

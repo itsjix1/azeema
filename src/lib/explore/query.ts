@@ -6,8 +6,10 @@ export type Place = { kind: "city"; slug: string } | ({ kind: "near" } & Point);
 export type Point = { lat: number; lng: number };
 
 export type Filters = {
-  sort: "distance" | "price";
+  sort: "distance" | "price" | "rating";
   verifiedOnly: boolean;
+  /** Only those rated at least 4 stars. */
+  topRated: boolean;
   /** In Iraqi dinars. */
   maxBudget: number | null;
   radiusKm: number;
@@ -15,6 +17,7 @@ export type Filters = {
   page: number;
 };
 
+export const sorts: Filters["sort"][] = ["distance", "price", "rating"];
 /** Beyond the first, vendors show up even if they do not serve the place. */
 export const radiusSteps = [50, 100, 200];
 export const pageSize = 20;
@@ -24,6 +27,7 @@ const maxBudget = 1_000_000_000;
 export const defaultFilters: Filters = {
   sort: "distance",
   verifiedOnly: false,
+  topRated: false,
   maxBudget: null,
   radiusKm: radiusSteps[0],
   page: 1,
@@ -91,9 +95,13 @@ export function explorePath(
       query.set("lat", String(place.lat));
       query.set("lng", String(place.lng));
     }
-    const { sort, verifiedOnly, maxBudget, radiusKm, page } = { ...defaultFilters, ...filters };
+    const { sort, verifiedOnly, topRated, maxBudget, radiusKm, page } = {
+      ...defaultFilters,
+      ...filters,
+    };
     if (sort !== defaultFilters.sort) query.set("sort", sort);
     if (verifiedOnly) query.set("verified", "1");
+    if (topRated) query.set("rating", "4");
     if (maxBudget !== null) query.set("budget", String(maxBudget));
     if (radiusKm !== defaultFilters.radiusKm) query.set("radius", String(radiusKm));
     if (page > 1) query.set("page", String(page));
@@ -108,8 +116,9 @@ export function parseFilters(params: SearchParams): Filters {
   const radiusKm = Number(params.radius);
   const page = Number(params.page);
   return {
-    sort: params.sort === "price" ? "price" : "distance",
+    sort: sorts.find((sort) => sort === params.sort) ?? defaultFilters.sort,
     verifiedOnly: params.verified === "1",
+    topRated: params.rating === "4",
     maxBudget: parseBudget(params.budget),
     radiusKm: radiusSteps.includes(radiusKm) ? radiusKm : defaultFilters.radiusKm,
     page: Number.isInteger(page) && page >= 1 ? Math.min(page, maxPage) : 1,
@@ -129,8 +138,8 @@ export function parseBudget(value: unknown): number | null {
 }
 
 /** Whether the visitor narrowed the results down. */
-export const hasFilters = ({ verifiedOnly, maxBudget }: Filters) =>
-  verifiedOnly || maxBudget !== null;
+export const hasFilters = ({ verifiedOnly, topRated, maxBudget }: Filters) =>
+  verifiedOnly || topRated || maxBudget !== null;
 
 /** The next larger radius, or null. */
 export const widerRadius = (radiusKm: number) =>
@@ -149,6 +158,7 @@ export function toSearchArguments(place: Place, category: string | null, filters
     include_out_of_range: filters.radiusKm > defaultFilters.radiusKm,
     verified_only: filters.verifiedOnly,
     max_budget_iqd: filters.maxBudget,
+    min_rating: filters.topRated ? 4 : null,
     sort_by: filters.sort,
     max_results: filters.page * pageSize + 1,
   };

@@ -35,20 +35,28 @@ for (const [place, category, filters, expected] of [
     { sort: "price", verifiedOnly: true, maxBudget: 5000, radiusKm: 100, page: 2 },
     "/explore/basra?sort=price&verified=1&budget=5000&radius=100&page=2",
   ],
+  [basra, null, { sort: "rating", topRated: true }, "/explore/basra?sort=rating&rating=4"],
   [near, null, { page: 2 }, "/explore/near-me?lat=30.51&lng=47.8&page=2"],
 ]) {
   test(`path: ${expected}`, () => assert.equal(explorePath(place, category, filters), expected));
 }
 
 test("filters survive being put in an address", () => {
-  const filters = { sort: "price", verifiedOnly: true, maxBudget: 5000, radiusKm: 200, page: 3 };
+  const filters = {
+    sort: "rating",
+    verifiedOnly: true,
+    topRated: true,
+    maxBudget: 5000,
+    radiusKm: 200,
+    page: 3,
+  };
   const { searchParams } = new URL(explorePath(basra, null, filters), "http://localhost");
   assert.deepEqual(parseFilters(Object.fromEntries(searchParams)), filters);
 });
 
 test("filters that are not valid are ignored", () => {
   assert.deepEqual(parseFilters({}), defaultFilters);
-  const wrong = { sort: "name", verified: "yes", budget: "-1", radius: "99999", page: "1.5" };
+  const wrong = { sort: "name", verified: "yes", rating: "5", budget: "-1", radius: "99999", page: "1.5" };
   assert.deepEqual(parseFilters(wrong), defaultFilters);
   const repeated = { sort: ["price", "price"], verified: ["1", "1"], budget: ["1"], page: ["x"] };
   assert.deepEqual(parseFilters(repeated), defaultFilters);
@@ -114,13 +122,21 @@ test("search: a city", () => {
     include_out_of_range: false,
     verified_only: false,
     max_budget_iqd: null,
+    min_rating: null,
     sort_by: "distance",
     max_results: 21,
   });
 });
 
 test("search: around a point, with filters", () => {
-  const filters = { sort: "price", verifiedOnly: true, maxBudget: 5000, radiusKm: 100, page: 2 };
+  const filters = {
+    sort: "price",
+    verifiedOnly: true,
+    topRated: true,
+    maxBudget: 5000,
+    radiusKm: 100,
+    page: 2,
+  };
   assert.deepEqual(toSearchArguments(near, null, filters), {
     lat: 30.51,
     lng: 47.8,
@@ -129,6 +145,7 @@ test("search: around a point, with filters", () => {
     include_out_of_range: true,
     verified_only: true,
     max_budget_iqd: 5000,
+    min_rating: 4,
     sort_by: "price",
     max_results: 41,
   });
@@ -151,6 +168,7 @@ test("search: what counts as a filter", () => {
   assert.equal(hasFilters(defaultFilters), false);
   assert.equal(hasFilters({ ...defaultFilters, sort: "price", radiusKm: 100 }), false);
   assert.equal(hasFilters({ ...defaultFilters, verifiedOnly: true }), true);
+  assert.equal(hasFilters({ ...defaultFilters, topRated: true }), true);
   assert.equal(hasFilters({ ...defaultFilters, maxBudget: 1 }), true);
 });
 

@@ -126,6 +126,9 @@ function rowsOf(table, user) {
       return children("packages").sort((a, b) => a.sort_order - b.sort_order);
     case "vendor_contacts":
       return readable.filter(({ owner_id }) => owner_id === user).map(({ contact }) => contact);
+    case "reviews":
+    case "public_profiles":
+      return []; // See reviews.test.mjs.
     case "profiles":
       return [{ id: user, is_banned: user === bannedId, banned_reason: null }];
   }
@@ -159,6 +162,8 @@ function handle(request, pathname, query, body) {
         const { contact } = vendor;
         return answer(request, isPublic(vendor) && contact ? [contact] : []);
       }
+      case "get_vendor_ratings":
+        return answer(request, []);
       case "reorder_vendor_images":
         for (const image of vendors.flatMap(({ images }) => images)) {
           const position = args.paths.indexOf(image.storage_path);

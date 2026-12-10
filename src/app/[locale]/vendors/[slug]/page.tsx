@@ -2,11 +2,14 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { Reviews } from "@/components/reviews/reviews";
+import { VendorReport } from "@/components/reviews/vendor-report";
 import { TextLink } from "@/components/ui/text-link";
 import { VendorDetails } from "@/components/vendor/page/vendor-details";
 import type { AppLocale } from "@/i18n/routing";
 import { getAlternates } from "@/lib/alternates";
 import { withLocale } from "@/lib/paths";
+import { getVendorRating, type VendorRating } from "@/lib/reviews/data";
 import { siteUrl } from "@/lib/site-url";
 import { vendorImageUrl } from "@/lib/vendor-images/url";
 import { localize, summarize, toScriptJson } from "@/lib/vendor/format";
@@ -56,20 +59,20 @@ async function getDescription(vendor: VendorPageData, locale: AppLocale) {
   return t("description", { name: vendor.name });
 }
 
-export default function VendorPage({ params }: Props) {
+export default function VendorPage({ params, searchParams }: Props) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-6 sm:py-10">
       <Suspense>
         <NotPublishedBanner params={params} />
       </Suspense>
       <Suspense fallback={<div className="min-h-screen" />}>
-        <Vendor params={params} />
+        <Vendor params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Vendor({ params }: Pick<Props, "params">) {
+async function Vendor({ params, searchParams }: Props) {
   const { slug } = await params;
   const publicVendor = await getPublicVendor(slug);
   const vendor = publicVendor ?? (await getOwnVendorPage(slug));
@@ -78,7 +81,17 @@ async function Vendor({ params }: Pick<Props, "params">) {
   return (
     <>
       <VendorDetails vendor={vendor} />
-      {publicVendor && <StructuredData vendor={publicVendor} />}
+      {publicVendor && (
+        <>
+          <Suspense fallback={<div className="min-h-96" />}>
+            <Reviews vendor={publicVendor} searchParams={searchParams} />
+          </Suspense>
+          <Suspense>
+            <VendorReport vendorId={publicVendor.id} />
+          </Suspense>
+          <StructuredData vendor={publicVendor} />
+        </>
+      )}
     </>
   );
 }
@@ -102,6 +115,10 @@ async function NotPublishedBanner({ params }: Pick<Props, "params">) {
 async function StructuredData({ vendor }: { vendor: VendorPageData }) {
   const locale = (await getLocale()) as AppLocale;
   const path = withLocale(`/vendors/${vendor.slug}`, locale);
+  const rating = await getVendorRating(vendor).catch((error): VendorRating | null => {
+    console.error("The rating could not be loaded", error);
+    return null;
+  });
   const data = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
@@ -110,6 +127,18 @@ async function StructuredData({ vendor }: { vendor: VendorPageData }) {
     url: new URL(path, siteUrl).href,
     ...(vendor.images.length > 0 && { image: vendor.images.map(vendorImageUrl) }),
     ...(vendor.city && { areaServed: { "@type": "City", name: vendor.city[locale] } }),
+    // Google allows this because the reviews are written by users of this
+    // site, which the reviewed businesses do not control, and are on the page.
+    // https://developers.google.com/search/docs/appearance/structured-data/review-snippet
+    ...(rating && {
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: rating.average,
+        reviewCount: rating.count,
+        bestRating: 5,
+        worstRating: 1,
+      },
+    }),
   };
   return (
     <script

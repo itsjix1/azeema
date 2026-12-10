@@ -2,7 +2,8 @@
 
 import { revalidateTag, updateTag } from "next/cache";
 import { formatPoint } from "@/lib/geo";
-import { createClient, getUserId } from "@/lib/supabase/server";
+import { replySchema } from "@/lib/reviews/validation";
+import { asUser, type Supabase } from "@/lib/supabase/as-user";
 import { findOwnVendorId, loadOwnVendor } from "@/lib/vendor/load";
 import { vendorTag } from "@/lib/vendor/public";
 import {
@@ -19,14 +20,13 @@ export type ListingError =
   | "notAllowed"
   | "alreadyListed"
   | "notFound"
+  | "reviewNotFound"
   | "incomplete"
   | "invalid"
   | "generic";
 
 export type SaveResult = { error: ListingError | null };
 export type CreateResult = { error: null; vendorId: string } | { error: ListingError };
-
-type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 // In the wizard, none of these actions may refresh the page before the listing
 // is published. That would lead to the dashboard, as it does anyone who already
@@ -40,22 +40,6 @@ function refreshPublicPage({ slug, is_active }: CachedVendor) {
   // listing is not cached, so it needs no more than the tag marked as stale.
   if (is_active) updateTag(vendorTag(slug));
   else revalidateTag(vendorTag(slug), "max");
-}
-
-/** Runs an action for the signed-in user. */
-async function asUser<T>(
-  run: (supabase: Supabase, userId: string) => Promise<T>,
-): Promise<T | { error: ListingError }> {
-  try {
-    const userId = await getUserId();
-    if (!userId) return { error: "signedOut" };
-    return await run(await createClient(), userId);
-  } catch (error) {
-    // Refused by row level security, for example because the user is banned.
-    const isRefused = (error as { code?: string } | null)?.code === "42501";
-    if (!isRefused) console.error("A listing could not be saved", error);
-    return { error: isRefused ? "notAllowed" : "generic" };
-  }
 }
 
 /** Creates the user's vendor, hidden until it is published. */
@@ -158,6 +142,34 @@ export async function photosChanged(): Promise<SaveResult> {
       .eq("id", vendorId)
       .single<CachedVendor>()
       .throwOnError();
+    refreshPublicPage(vendor);
+    return { error: null };
+  });
+}
+
+/** Replies to a review of the user's vendor, or changes the reply. */
+export async function replyToReview(reviewId: string, input: unknown): Promise<SaveResult> {
+  return asUser<SaveResult>(async (supabase, userId) => {
+    const parsed = replySchema.safeParse(input);
+    if (!parsed.success || typeof reviewId !== "string") return { error: "invalid" };
+
+    const vendorId = await findOwnVendorId(userId);
+    if (!vendorId) return { error: "notFound" };
+    const { data: vendor } = await supabase
+      .from("vendors")
+      .select("slug, is_active")
+      .eq("id", vendorId)
+      .single<CachedVendor>()
+      .throwOnError();
+    const { data: changed } = await supabase
+      .from("reviews")
+      .update({ vendor_reply: parsed.data })
+      .eq("id", reviewId)
+      .eq("vendor_id", vendorId)
+      .select("id")
+      .throwOnError();
+    // Deleted by its author in the meantime, for example.
+    if (changed.length === 0) return { error: "reviewNotFound" };
     refreshPublicPage(vendor);
     return { error: null };
   });

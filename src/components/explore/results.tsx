@@ -61,7 +61,10 @@ export async function Results({ place, category, filters }: ResultsProps) {
             </a>
           </p>
           {hasFilters(filters) && (
-            <TextLink href={pathWith({ verifiedOnly: false, maxBudget: null })} scroll={false}>
+            <TextLink
+              href={pathWith({ verifiedOnly: false, topRated: false, maxBudget: null })}
+              scroll={false}
+            >
               {t("clearFilters")}
             </TextLink>
           )}

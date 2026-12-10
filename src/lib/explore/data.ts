@@ -63,6 +63,9 @@ export type SearchResult = {
   first_image: string | null;
   distance_km: number;
   is_in_range: boolean;
+  /** Null without reviews. */
+  rating: number | null;
+  review_count: number;
 };
 
 /**

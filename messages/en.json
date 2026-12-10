@@ -43,13 +43,18 @@
     "allCategories": "All",
     "filters": "Filters",
     "sort": "Sort by",
-    "sortDistance": "Nearest first",
-    "sortPrice": "Price, low to high",
+    "sortBy": {
+      "distance": "Nearest first",
+      "price": "Price, low to high",
+      "rating": "Highest rated"
+    },
     "verifiedOnly": "Verified only",
+    "topRated": "4 stars and up",
     "maxBudget": "Max budget (IQD)",
     "apply": "Apply",
     "clearFilters": "Clear filters",
     "distance": "~{km} km",
+    "new": "New",
     "outOfRange": "May not serve your location",
     "within": "Searching within {km} km.",
     "resetRadius": "Search a smaller area",
@@ -71,7 +76,71 @@
   },
   "Reviews": {
     "anonymousAuthor": "Azeema user",
-    "rating": "Rated {rating} out of 5"
+    "rating": "Rated {rating} out of 5",
+    "title": "Reviews",
+    "count": "{count, plural, one {{number} review} other {{number} reviews}}",
+    "stars": "{count, plural, one {{number} star} other {{number} stars}}",
+    "distribution": "Number of reviews by rating",
+    "none": "No reviews yet.",
+    "loadMore": "Load more",
+    "loadError": "We could not load the reviews. Reload the page to try again.",
+    "edited": "Edited",
+    "replyFrom": "Reply from {name}",
+    "write": "Write a review",
+    "edit": "Edit your review",
+    "delete": "Delete your review",
+    "confirmDelete": "Delete your review? This cannot be undone.",
+    "yourRating": "Your rating",
+    "yourComment": "Your review",
+    "commentHint": "{min} to {max} characters. Shown publicly with your display name.",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "saved": "Your review has been saved.",
+    "deleted": "Your review has been deleted.",
+    "fieldErrors": {
+      "rating": "Choose from 1 to 5 stars.",
+      "comment": "Write {min} to {max} characters.",
+      "reason": "Choose a reason."
+    },
+    "reply": {
+      "empty": "No reviews yet. They will appear here once customers write them.",
+      "write": "Reply",
+      "edit": "Edit reply",
+      "label": "Your reply",
+      "hint": "Shown publicly under the review.",
+      "error": "Write a reply.",
+      "saved": "Your reply has been saved."
+    },
+    "report": {
+      "open": "Report",
+      "review": "Report this review",
+      "vendor": "Report this listing",
+      "reason": "Reason",
+      "chooseReason": "Choose a reason",
+      "reasons": {
+        "spam": "Spam or advertising",
+        "fake": "Fake or misleading",
+        "offensive": "Offensive",
+        "wrong_info": "Wrong information",
+        "other": "Something else"
+      },
+      "details": "Details (optional)",
+      "send": "Send report",
+      "sending": "Sending…",
+      "sent": "Thank you. We have received your report and will look into it."
+    },
+    "errors": {
+      "signedOut": "You have been signed out. Log in again, then try again.",
+      "notAllowed": "You cannot do this right now. If you think this is a mistake, contact us.",
+      "notFound": "This listing is not available right now.",
+      "invalid": "Some details are not valid. Check them and try again.",
+      "tooManyReviews": "You can write up to 5 reviews in 24 hours. Try again later.",
+      "tooManyReports": "You can send up to 10 reports in 24 hours. Try again later.",
+      "alreadyReported": "You have already reported this. We will look into it.",
+      "network": "We could not connect. Check your internet and try again.",
+      "generic": "Something went wrong. Try again."
+    }
   },
   "Auth": {
     "loginTitle": "Log in",
@@ -288,7 +357,8 @@
       "incomplete": "Your listing is missing some details. Complete every section, then publish.",
       "invalid": "Some details are not valid. Check them and try again.",
       "network": "We could not connect. Check your internet and try again.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "reviewNotFound": "This review is no longer there. Reload the page."
     }
   },
   "VendorPage": {

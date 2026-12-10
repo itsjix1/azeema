@@ -57,12 +57,13 @@ function resetDatabase() {
     vendor_contacts: [],
     vendor_packages: [],
     vendor_images: [],
+    reviews: [], // See reviews.test.mjs.
   };
 }
 
 const matches = (query) => (row) =>
   [...query].every(([column, filter]) => {
-    if (["select", "order", "limit", "columns", "on_conflict"].includes(column)) return true;
+    if (["select", "order", "limit", "offset", "columns", "on_conflict"].includes(column)) return true;
     const value = String(row[column]);
     if (filter.startsWith("eq.")) return value === filter.slice(3);
     if (filter.startsWith("not.in.(")) return !filter.slice(8, -1).split(",").includes(value);

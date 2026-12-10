@@ -166,7 +166,7 @@ await checkSql(
   /"n":0/,
 );
 const insertReview = (a, x = "") =>
-  `insert into public.reviews(vendor_id,author_id,rating${x ? ",vendor_reply" : ""}) values('${vendorId}','${a}',5${x})`;
+  `insert into public.reviews(vendor_id,author_id,comment,rating${x ? ",vendor_reply" : ""}) values('${vendorId}','${a}','A good comment',5${x})`;
 await checkSql("own review denied", owner, insertReview(owner.id), /ERR vendor owners/);
 await checkSql(
   "own review via service denied",
@@ -212,13 +212,13 @@ await checkSql("anon insert review denied", anon, insertReview(customer.id), /ER
 await checkSql(
   "user reports a vendor",
   customer,
-  `insert into public.reports(target_type,target_id,reason,reporter_id) values('vendor','${vendorId}','x','${customer.id}')`,
+  `insert into public.reports(target_type,target_id,reason,reporter_id) values('vendor','${vendorId}','spam','${customer.id}')`,
   /ok:1/,
 );
 await checkSql(
   "cannot report as another user",
   customer,
-  `insert into public.reports(target_type,target_id,reason,reporter_id) values('vendor','${vendorId}','x','${owner.id}')`,
+  `insert into public.reports(target_type,target_id,reason,reporter_id) values('vendor','${vendorId}','spam','${owner.id}')`,
   /ERR.*row-level/,
 );
 await checkSql(
@@ -691,8 +691,9 @@ const updateProfile = (x, id = bannedOwner.id) =>
   `update public.profiles set ${x} where id='${id}'`;
 const newVendor = `insert into public.vendors(owner_id,business_name) values('${bannedOwner.id}','new')`;
 const reviewBy = (a, v) =>
-  `insert into public.reviews(vendor_id,author_id,rating) values('${v}','${a}',5)`;
-const newReport = `insert into public.reports(target_type,target_id,reason,reporter_id) values('vendor','${smallVendorId}','x','${bannedOwner.id}')`;
+  `insert into public.reviews(vendor_id,author_id,comment,rating) values('${v}','${a}','A good comment',5)`;
+const newReport = (v) =>
+  `insert into public.reports(target_type,target_id,reason,reporter_id) values('vendor','${v}','spam','${bannedOwner.id}')`;
 await as(bannedOwner, insertVendor(bannedVendorId, bannedOwner.id, 20, point(46.0, 30.5)));
 await as(bannedOwner, `insert into public.vendor_contacts values('${bannedVendorId}','1','2')`);
 await as(
@@ -719,7 +720,7 @@ const places = [
   ]),
 ];
 for (const [p, q] of places) await checkSql("before ban, visible: " + p, anon, q, /"n":1/);
-await checkSql("before ban, can report", bannedOwner, newReport, /ok:1/);
+await checkSql("before ban, can report", bannedOwner, newReport(smallVendorId), /ok:1/);
 await checkSql("user cannot ban another user", reviewer, updateProfile("is_banned=true"), /ok:0/);
 await checkSql(
   "admin bans user",
@@ -734,7 +735,12 @@ await checkSql(
   reviewBy(bannedOwner.id, smallVendorId),
   /ERR.*row-level/,
 );
-await checkSql("banned user cannot report", bannedOwner, newReport, /ERR.*row-level/);
+await checkSql(
+  "banned user cannot report",
+  bannedOwner,
+  newReport(farVendorId),
+  /ERR.*row-level/,
+);
 await checkSql(
   "banned user cannot unban themselves",
   bannedOwner,
@@ -791,7 +797,7 @@ await checkSql(
   reviewBy(bannedOwner.id, smallVendorId),
   /ok:1/,
 );
-await checkSql("unbanned user can report", bannedOwner, newReport, /ok:1/);
+await checkSql("unbanned user can report", bannedOwner, newReport(farVendorId), /ok:1/);
 await checkSql(
   "admin bans another admin",
   admin,
@@ -869,7 +875,7 @@ await checkSql("not listed after deleting the review", anon, publicName(newUser.
 section("Reviews by banned users");
 await as(
   newUser,
-  `insert into public.reviews(vendor_id,author_id,rating) values('${bannedVendorId}','${newUser.id}',1)`,
+  `insert into public.reviews(vendor_id,author_id,comment,rating) values('${bannedVendorId}','${newUser.id}','A bad comment',1)`,
 );
 await as(reviewer, `update public.profiles set display_name='Fr' where id='${reviewer.id}'`);
 const countReview = countRows("reviews", `author_id='${reviewer.id}'`),

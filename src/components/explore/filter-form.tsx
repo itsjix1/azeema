@@ -3,19 +3,31 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { explorePath, parseBudget, type Filters, type Place } from "@/lib/explore/query";
+import {
+  explorePath,
+  parseBudget,
+  sorts,
+  type Filters,
+  type Place,
+} from "@/lib/explore/query";
 import { Button } from "../ui/button";
 import { Field, SelectField } from "../ui/field";
 
 type FilterFormProps = { place: Place; category: string | null; filters: Filters };
 
-/** Changes to the order and to "verified only" apply at once. */
+const toggles = [
+  { name: "verified", key: "verifiedOnly" },
+  { name: "rating", key: "topRated" },
+] as const;
+
+/** Changes to the order and to the checkboxes apply at once. */
 export function FilterForm({ place, category, filters }: FilterFormProps) {
   const t = useTranslations("Explore");
   const router = useRouter();
   const applied = {
     sort: filters.sort,
     verifiedOnly: filters.verifiedOnly,
+    topRated: filters.topRated,
     budget: filters.maxBudget?.toString() ?? "",
   };
   const [values, setValues] = useState(applied);
@@ -36,6 +48,7 @@ export function FilterForm({ place, category, filters }: FilterFormProps) {
       radiusKm: filters.radiusKm,
       sort: next.sort,
       verifiedOnly: next.verifiedOnly,
+      topRated: next.topRated,
       maxBudget,
     });
     router.push(path, { scroll: false });
@@ -56,8 +69,11 @@ export function FilterForm({ place, category, filters }: FilterFormProps) {
         value={values.sort}
         onChange={(event) => apply({ sort: event.target.value as Filters["sort"] })}
       >
-        <option value="distance">{t("sortDistance")}</option>
-        <option value="price">{t("sortPrice")}</option>
+        {sorts.map((sort) => (
+          <option key={sort} value={sort}>
+            {t(`sortBy.${sort}`)}
+          </option>
+        ))}
       </SelectField>
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
@@ -76,16 +92,23 @@ export function FilterForm({ place, category, filters }: FilterFormProps) {
           {t("apply")}
         </Button>
       </div>
-      <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 justify-self-start rounded-full border border-line-strong px-4 has-checked:border-cocoa has-checked:bg-sand">
-        <input
-          type="checkbox"
-          name="verified"
-          className="size-4 accent-cocoa"
-          checked={values.verifiedOnly}
-          onChange={(event) => apply({ verifiedOnly: event.target.checked })}
-        />
-        {t("verifiedOnly")}
-      </label>
+      <div className="flex flex-wrap gap-2 sm:col-span-2">
+        {toggles.map(({ name, key }) => (
+          <label
+            key={key}
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong px-4 has-checked:border-cocoa has-checked:bg-sand"
+          >
+            <input
+              type="checkbox"
+              name={name}
+              className="size-4 accent-cocoa"
+              checked={values[key]}
+              onChange={(event) => apply({ [key]: event.target.checked })}
+            />
+            {t(key)}
+          </label>
+        ))}
+      </div>
     </form>
   );
 }

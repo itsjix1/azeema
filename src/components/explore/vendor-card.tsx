@@ -1,5 +1,5 @@
 import { ImageIcon, MapPin } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
@@ -7,12 +7,15 @@ import type { SearchResult } from "@/lib/explore/data";
 import { vendorImageUrl } from "@/lib/vendor-images/url";
 import { getPriceRange } from "@/lib/vendor/format";
 import { Badge } from "../ui/badge";
+import { Rating } from "../ui/rating";
 
 /** A search result. All of it is a link to the page of the vendor. */
 export function VendorCard({ vendor }: { vendor: SearchResult }) {
   const t = useTranslations("Explore");
   const tPage = useTranslations("VendorPage");
   const tListing = useTranslations("Listing");
+  const tReviews = useTranslations("Reviews");
+  const format = useFormatter();
   const locale = useLocale() as AppLocale;
 
   const { business_name: name, area_label: area } = vendor;
@@ -53,6 +56,21 @@ export function VendorCard({ vendor }: { vendor: SearchResult }) {
           </h2>
           {vendor.is_verified && <Badge>{tPage("verified")}</Badge>}
         </div>
+        <p className="flex flex-wrap items-center gap-x-2 text-sm">
+          {vendor.rating === null ? (
+            <span className="font-medium text-cocoa">{t("new")}</span>
+          ) : (
+            <>
+              <Rating value={vendor.rating} />
+              <span className="text-muted">
+                {tReviews("count", {
+                  count: vendor.review_count,
+                  number: format.number(vendor.review_count, "integer"),
+                })}
+              </span>
+            </>
+          )}
+        </p>
         <p className="flex items-start gap-1.5 text-sm text-muted">
           <MapPin aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span className="min-w-0 wrap-anywhere">

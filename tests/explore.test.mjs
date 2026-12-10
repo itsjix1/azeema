@@ -49,6 +49,8 @@ function vendor(slug, distance_km, changes = {}) {
     first_image: null,
     distance_km,
     is_in_range: true,
+    rating: null,
+    review_count: 0,
     // Not part of a result:
     category: "home-cooking",
     iqd: null,
@@ -58,9 +60,9 @@ function vendor(slug, distance_km, changes = {}) {
 const photo = "22222222-2222-2222-2222-222222222222/photo.webp";
 const vendors = {
   nasiriyah: [
-    vendor("middle", 7, { price_min: 50000, price_max: 90000, iqd: 50000, first_image: photo }),
+    vendor("middle", 7, { price_min: 50000, price_max: 90000, iqd: 50000, first_image: photo, rating: 3.9, review_count: 1 }),
     vendor("nearest", 0, { price_min: 300000, iqd: 300000, is_verified: true }),
-    vendor("farthest", 12.5, { category: "decoration" }),
+    vendor("farthest", 12.5, { category: "decoration", rating: 4.7, review_count: 12 }),
   ],
   samawah: Array.from({ length: 45 }, (_, index) => vendor(`many-${index}`, index / 2)),
   basra: [vendor("outside", 80, { is_in_range: false })],
@@ -77,12 +79,14 @@ function search(args) {
         (item.is_in_range || args.include_out_of_range) &&
         item.distance_km <= args.radius_km &&
         (item.is_verified || !args.verified_only) &&
+        (args.min_rating === null || (item.rating ?? 0) >= args.min_rating) &&
         (!args.category_slug || item.category === args.category_slug) &&
         (args.max_budget_iqd === null || (item.iqd !== null && item.iqd <= args.max_budget_iqd)),
     )
     .sort(
       (a, b) =>
         (args.sort_by === "price" ? (a.iqd ?? Infinity) - (b.iqd ?? Infinity) || 0 : 0) ||
+        (args.sort_by === "rating" ? (b.rating ?? 0) - (a.rating ?? 0) : 0) ||
         a.distance_km - b.distance_km,
     )
     .slice(0, args.max_results)
@@ -380,6 +384,12 @@ for (const locale of ["ar", "en"]) {
       assert.ok(cards[1].includes(price), price);
     }
     assert.ok(cards[2].includes(km("12.5")));
+    const isNew = cards.map((text) => text.includes(t.new));
+    assert.deepEqual(isNew, [true, false, false]);
+    const one = locale === "ar" ? "تقييم واحد" : "1 review";
+    const twelve = locale === "ar" ? "12 تقييمًا" : "12 reviews";
+    assert.ok(cards[1].includes("3.9") && cards[1].includes(one), cards[1]);
+    assert.ok(cards[2].includes("4.7") && cards[2].includes(twelve), cards[2]);
     assert.deepEqual(
       await hrefs("article a"),
       ["nearest", "middle", "farthest"].map((slug) => `/${locale}/vendors/${slug}`),
@@ -397,6 +407,23 @@ for (const locale of ["ar", "en"]) {
     await find("select"); // React is ready
     await page.select("select[name=sort]", "price");
     await untilPath(`${explore}/nasiriyah?sort=price`);
+    await untilNames(["middle", "nearest", "farthest"]);
+  });
+
+  inLocale("results: the highest rated first", async () => {
+    await page.select("select[name=sort]", "rating");
+    await untilPath(`${explore}/nasiriyah?sort=rating`);
+    await untilNames(["farthest", "middle", "nearest"]);
+  });
+
+  inLocale("filters: 4 stars and up", async () => {
+    await tap("input[name=rating]");
+    await untilPath(`${explore}/nasiriyah?sort=rating&rating=4`);
+    await untilNames(["farthest"]);
+    await assertFits("filter by rating");
+    await tap("input[name=rating]");
+    await untilNames(["farthest", "middle", "nearest"]);
+    await page.select("select[name=sort]", "price");
     await untilNames(["middle", "nearest", "farthest"]);
   });
 
