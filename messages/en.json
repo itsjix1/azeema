@@ -1,0 +1,11 @@
+{
+  "Site": {
+    "name": "Azeema",
+    "tagline": "Everything your gathering needs, in one place"
+  },
+  "LanguageSwitcher": {
+    "label": "Language",
+    "ar": "العربية",
+    "en": "English"
+  }
+}
