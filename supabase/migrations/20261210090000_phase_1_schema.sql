@@ -18,8 +18,10 @@ create type public.report_status as enum ('open', 'resolved');
 -- ---------------------------------------------------------------------------
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
-  display_name text,
+  display_name text, -- null until the user chooses a name
   role public.user_role not null default 'customer',
+  is_banned boolean not null default false, -- set by admins only
+  banned_reason text,
   created_at timestamptz not null default now()
 );
 
@@ -134,14 +136,6 @@ create table public.reports (
   created_at timestamptz not null default now()
 );
 
--- Public names of users. The view deliberately runs with its owner's rights so
--- that it can read the private profiles table. It must stay limited to these
--- two columns and must never be granted more than select: a simple view is
--- updatable, and writes through it would bypass row level security.
-create view public.public_profiles
-with (security_invoker = false)
-as select id, display_name from public.profiles;
-
 -- ---------------------------------------------------------------------------
 -- Indexes
 -- ---------------------------------------------------------------------------
@@ -166,7 +160,18 @@ set search_path = ''
 as $$
   select exists (
     select 1 from public.profiles p
-    where p.id = (select auth.uid()) and p.role = 'admin'
+    where p.id = (select auth.uid()) and p.role = 'admin' and not p.is_banned
+  );
+$$;
+
+create function public.is_current_user_banned()
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.is_banned
   );
 $$;
 
@@ -181,16 +186,43 @@ as $$
   );
 $$;
 
+-- The single definition of a publicly visible vendor: not paused, not suspended
+-- and not owned by a banned user.
 create function public.is_vendor_public(vendor_id uuid)
 returns boolean
 language sql stable security definer
 set search_path = ''
 as $$
   select exists (
-    select 1 from public.vendors v
-    where v.id = is_vendor_public.vendor_id and v.is_active and not v.is_suspended
+    select 1
+    from public.vendors v
+    join public.profiles p on p.id = v.owner_id
+    where v.id = is_vendor_public.vendor_id
+      and v.is_active
+      and not v.is_suspended
+      and not p.is_banned
   );
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Public names of reviewers
+-- Only users with at least one visible review are listed. display_name is null
+-- until the user sets it; the app then shows a generic label.
+--
+-- The view deliberately runs with its owner's rights so that it can read the
+-- private profiles table. It must stay limited to these two columns and must
+-- never be granted more than select: writes through a view like this one would
+-- bypass row level security.
+-- ---------------------------------------------------------------------------
+create view public.public_profiles
+with (security_invoker = false, security_barrier = true)
+as
+  select p.id, p.display_name
+  from public.profiles p
+  where exists (
+    select 1 from public.reviews r
+    where r.author_id = p.id and public.is_vendor_public(r.vendor_id)
+  );
 
 -- ---------------------------------------------------------------------------
 -- Triggers
@@ -199,21 +231,16 @@ $$;
 -- restricted.
 -- ---------------------------------------------------------------------------
 
--- Create a profile on signup. The role is never read from user metadata.
+-- Create a profile on signup. Nothing is copied from the user metadata or email:
+-- the role must not be self-assigned, and a real name must not become public
+-- without the user choosing it.
 create function public.handle_new_user()
 returns trigger
 language plpgsql security definer
 set search_path = ''
 as $$
 begin
-  insert into public.profiles (id, display_name)
-  values (
-    new.id,
-    nullif(left(trim(coalesce(
-      new.raw_user_meta_data ->> 'display_name',
-      new.raw_user_meta_data ->> 'full_name'
-    )), 100), '')
-  );
+  insert into public.profiles (id) values (new.id);
   return new;
 end;
 $$;
@@ -237,7 +264,7 @@ create trigger vendors_set_updated_at
   before update on public.vendors
   for each row execute function public.set_updated_at();
 
--- Users cannot change their own role. SECURITY INVOKER so that current_user is
+-- Users cannot change their own role or ban. SECURITY INVOKER so that current_user is
 -- the role running the statement: API requests run as anon or authenticated,
 -- while the SQL editor and promote_vendor_owner() run as postgres.
 create function public.guard_profile()
@@ -246,10 +273,16 @@ language plpgsql security invoker
 set search_path = ''
 as $$
 begin
-  if new.role is distinct from old.role
+  if (new.role is distinct from old.role
+      or new.is_banned is distinct from old.is_banned
+      or new.banned_reason is distinct from old.banned_reason)
      and current_user not in ('postgres', 'service_role')
      and not public.is_admin() then
-    raise exception 'only admins can change roles' using errcode = '42501';
+    raise exception 'only admins can change roles or bans' using errcode = '42501';
+  end if;
+  -- Lifting a ban clears its reason.
+  if not new.is_banned then
+    new.banned_reason := null;
   end if;
   return new;
 end;
@@ -364,8 +397,8 @@ set search_path = ''
 as $$
   select c.phone, c.whatsapp
   from public.vendor_contacts c
-  join public.vendors v on v.id = c.vendor_id
-  where c.vendor_id = get_vendor_contact.vendor_id and v.is_active and not v.is_suspended;
+  where c.vendor_id = get_vendor_contact.vendor_id
+    and public.is_vendor_public(c.vendor_id);
 $$;
 
 -- The only way to read an exact location, for the vendor's owner and admins.
@@ -384,8 +417,7 @@ as $$
 $$;
 
 -- Public vendors whose service radius covers the given point, nearest first.
--- A null category_slug matches every category. max_km bounds the search and
--- lets the planner use the GIST index.
+-- A null category_slug matches every category. max_km bounds the search.
 --
 -- Only approx_location is used, on purpose. Filtering or sorting by the exact
 -- location would reveal it even with rounded distances: a caller could narrow
@@ -432,6 +464,7 @@ as $$
   cross join origin o
   where v.is_active
     and not v.is_suspended
+    and public.is_vendor_public(v.id)
     and extensions.st_dwithin(v.approx_location, o.point, nearby_vendors.max_km * 1000)
     and extensions.st_dwithin(v.approx_location, o.point, (v.service_radius_km * 1000)::double precision)
     and (
@@ -516,7 +549,7 @@ create policy "Anyone reads cities" on public.cities
 
 -- vendors
 create policy "Anyone reads public vendors" on public.vendors
-  for select to anon, authenticated using (is_active and not is_suspended);
+  for select to anon, authenticated using (is_active and not is_suspended and public.is_vendor_public(id));
 create policy "Owners read their vendors" on public.vendors
   for select to authenticated using (owner_id = (select auth.uid()));
 create policy "Users create their own vendor" on public.vendors
@@ -526,6 +559,7 @@ create policy "Users create their own vendor" on public.vendors
     and not is_verified
     and not is_suspended
     and suspended_reason is null
+    and not (select public.is_current_user_banned())
   );
 create policy "Owners update their vendors" on public.vendors
   for update to authenticated
@@ -571,6 +605,7 @@ create policy "Users review public vendors they do not own" on public.reviews
     author_id = (select auth.uid())
     and public.is_vendor_public(vendor_id)
     and not public.owns_vendor(vendor_id)
+    and not (select public.is_current_user_banned())
   );
 create policy "Authors update their reviews" on public.reviews
   for update to authenticated
@@ -586,7 +621,11 @@ create policy "Users read their own reports" on public.reports
   for select to authenticated using (reporter_id = (select auth.uid()));
 create policy "Users create open reports" on public.reports
   for insert to authenticated
-  with check (reporter_id = (select auth.uid()) and status = 'open');
+  with check (
+    reporter_id = (select auth.uid())
+    and status = 'open'
+    and not (select public.is_current_user_banned())
+  );
 
 -- ---------------------------------------------------------------------------
 -- Grants
@@ -646,13 +685,15 @@ revoke execute on function
 from public, anon, authenticated;
 
 revoke execute on function
-  public.is_admin(), public.owns_vendor(uuid), public.is_vendor_public(uuid),
+  public.is_admin(), public.is_current_user_banned(),
+  public.owns_vendor(uuid), public.is_vendor_public(uuid),
   public.get_vendor_contact(uuid),
   public.nearby_vendors(double precision, double precision, text, double precision)
 from public;
 
 grant execute on function
-  public.is_admin(), public.owns_vendor(uuid), public.is_vendor_public(uuid),
+  public.is_admin(), public.is_current_user_banned(),
+  public.owns_vendor(uuid), public.is_vendor_public(uuid),
   public.get_vendor_contact(uuid),
   public.nearby_vendors(double precision, double precision, text, double precision)
 to anon, authenticated, service_role;
