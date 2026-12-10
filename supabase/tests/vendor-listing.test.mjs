@@ -1,7 +1,19 @@
 // What the onboarding wizard and the dashboard write, as the API would run it.
-import { createDatabase, createHelpers, user } from "./database.mjs";
+import { anon, createDatabase, createHelpers, superuser, user } from "./database.mjs";
 
-const db = await createDatabase();
+// A vendor whose packages were added before they had an order.
+const earlyOwnerId = "00000000-0000-0000-0000-00000000000e";
+const earlyVendorId = "22222222-2222-2222-2222-222222222222";
+const addEarlyPackages = (db) =>
+  db.exec(`
+    insert into auth.users(id) values('${earlyOwnerId}');
+    insert into public.vendors(id,owner_id,business_name) values('${earlyVendorId}','${earlyOwnerId}','Early');
+    insert into public.vendor_packages(vendor_id,title_ar,title_en,price) values
+      ('${earlyVendorId}','ا','on-request',null),('${earlyVendorId}','ب','dear',900),('${earlyVendorId}','ج','cheap',100)`);
+
+const db = await createDatabase({
+  beforeMigration: { "20261210220000_package_titles_and_order.sql": addEarlyPackages },
+});
 const { section, as, checkSql } = createHelpers(db);
 
 const owner = user("00000000-0000-0000-0000-00000000000a");
@@ -72,3 +84,48 @@ await checkSql("the owner publishes", owner, setActive(true), /ok:1/);
 await checkSql("everyone sees it", other, findListing, /"id"/);
 await checkSql("the owner pauses", owner, setActive(false), /ok:1/);
 await checkSql("it is hidden again", other, findListing, /ok:0/);
+
+section("Package titles");
+const addTitled = (titleAr, titleEn) =>
+  `insert into public.vendor_packages(vendor_id,title_ar,title_en) values(${ownId(owner)},${titleAr},${titleEn})`;
+await checkSql("Arabic alone is enough", owner, addTitled("'باقة'", "null"), /ok:1/);
+await checkSql("English alone is enough", owner, addTitled("null", "'Package'"), /ok:1/);
+for (const [titleAr, titleEn] of [
+  ["null", "null"],
+  ["''", "''"],
+  ["' '", "null"],
+  ["null", String.raw`E'\n\t'`],
+]) {
+  await checkSql(
+    `${titleAr} and ${titleEn} are refused`,
+    owner,
+    addTitled(titleAr, titleEn),
+    /vendor_packages_title/,
+  );
+}
+await checkSql(
+  "the last title cannot be removed",
+  owner,
+  `update public.vendor_packages set title_ar=null,title_en=null where id='${packageId}'`,
+  /vendor_packages_title/,
+);
+
+section("Package order");
+const setOrder = (id, position) =>
+  `update public.vendor_packages set sort_order=${position} where id='${id}'`;
+await checkSql("the owner changes it", owner, setOrder(packageId, 3), /ok:1/);
+await checkSql("another user cannot", other, setOrder(packageId, 4), /ok:0/);
+await checkSql("nor a visitor", anon, setOrder(packageId, 4), /permission denied/);
+await as(owner, setActive(true));
+await checkSql(
+  "everyone reads it on a public listing",
+  anon,
+  `select sort_order from public.vendor_packages where id='${packageId}'`,
+  /"sort_order":3/,
+);
+await checkSql(
+  "earlier packages keep the order they were shown in",
+  superuser,
+  `select string_agg(title_en, ' ' order by sort_order) as titles, min(sort_order) as first from public.vendor_packages where vendor_id='${earlyVendorId}'`,
+  /"titles":"cheap dear on-request","first":0/,
+);

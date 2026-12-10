@@ -241,10 +241,11 @@ test("a package has a price, or a price on request", () => {
   assert.deepEqual(packageErrors({ price: "x" }), { "packages.1.price": "price" });
 });
 
-test("a package needs both titles", () => {
+test("a package needs a title in one language", () => {
+  assert.deepEqual(packageErrors({ titleAr: "" }), {});
+  assert.deepEqual(packageErrors({ titleEn: " " }), {});
   assert.deepEqual(packageErrors({ titleAr: " ", titleEn: "", price: "" }), {
-    "packages.1.titleAr": "required",
-    "packages.1.titleEn": "required",
+    "packages.1.titleAr": "packageTitle",
     "packages.1.price": "packagePrice",
   });
 });

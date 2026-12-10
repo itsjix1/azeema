@@ -5,10 +5,6 @@ import { ImageError, type ImageErrorKey } from "./prepare-image";
 const bucket = "vendor-images";
 const uploadTimeoutMs = 3 * 60 * 1000;
 
-export function vendorImageUrl(path: string) {
-  return createClient().storage.from(bucket).getPublicUrl(path).data.publicUrl;
-}
-
 /** The paths of a vendor's images in order, or null if they cannot be loaded. */
 export async function listVendorImages(vendorId: string): Promise<string[] | null> {
   const { data, error } = await createClient()

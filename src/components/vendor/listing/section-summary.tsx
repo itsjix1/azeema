@@ -110,7 +110,9 @@ function Prices({ values }: ValuesProps<"prices">) {
             {values.packages.map((item) => (
               <li key={item.id}>
                 <p className="font-medium">
-                  <bdi>{item.titleAr}</bdi> / <bdi>{item.titleEn}</bdi>
+                  <bdi>{item.titleAr}</bdi>
+                  {item.titleAr && item.titleEn && " / "}
+                  <bdi>{item.titleEn}</bdi>
                 </p>
                 <p>{item.onRequest ? t("onRequest") : price(item.price)}</p>
                 {item.description && (

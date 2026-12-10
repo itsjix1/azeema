@@ -11,6 +11,20 @@ export function parsePoint(hex: string): { lat: number; lng: number } {
   };
 }
 
+/** A polygon that looks like a circle, as GeoJSON has it: the last corner is the first one again. */
+export function circleAround(
+  { lat, lng }: { lat: number; lng: number },
+  radiusKm: number,
+  corners = 64,
+): [lng: number, lat: number][] {
+  const latRadius = radiusKm / 111.32; // kilometers in a degree
+  const lngRadius = latRadius / Math.cos((lat * Math.PI) / 180);
+  return Array.from({ length: corners + 1 }, (_, index) => {
+    const angle = ((index % corners) / corners) * 2 * Math.PI;
+    return [lng + lngRadius * Math.cos(angle), lat + latRadius * Math.sin(angle)];
+  });
+}
+
 /** A point in the form PostGIS reads. */
 export function formatPoint({ lat, lng }: { lat: number; lng: number }) {
   return `SRID=4326;POINT(${lng} ${lat})`;

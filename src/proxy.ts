@@ -13,6 +13,25 @@ const protectedPaths = [
   { path: /^\/vendor\/new(?:\/|$)/, signIn: "/signup" },
 ];
 
+const vendorPath = /^\/vendors\/([^/]+)\/?$/;
+
+type Session = Awaited<ReturnType<typeof refreshSession>>;
+
+/** Whether the listing is public, or belongs to the user. */
+async function canSeeVendor({ supabase, userId }: Session, slug: string) {
+  const { data, error } = await supabase
+    .from("vendors")
+    .select("id, owner_id")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (error) return true; // The page deals with it.
+  if (!data) return false;
+  if (!userId || data.owner_id === userId) return true;
+  // Admins can read every listing, public or not.
+  const { data: isPublic } = await supabase.rpc("is_vendor_public", { vendor_id: data.id });
+  return isPublic !== false;
+}
+
 export default async function proxy(request: NextRequest) {
   // The session comes first: next-intl copies the request headers into its
   // response, so it has to see refreshed cookies. They are then added to the
@@ -22,16 +41,24 @@ export default async function proxy(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
   const locale = pathname.split("/")[1];
+  const isLocalized = hasLocale(routing.locales, locale);
   const path = withoutLocale(pathname);
 
   // For a proper HTTP redirect. The pages check the session themselves too.
   const protection = protectedPaths.find((item) => item.path.test(path));
-  if (hasLocale(routing.locales, locale) && protection && !session.isSignedIn) {
+  if (isLocalized && protection && !session.userId) {
     const url = new URL(withLocale(protection.signIn, locale), request.url);
     url.searchParams.set("next", path + search);
     const redirect = NextResponse.redirect(url);
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     response = redirect;
+  }
+
+  // A page that has to look something up can no longer answer with status 404.
+  const slug = vendorPath.exec(path)?.[1];
+  if (isLocalized && slug && !(await canSeeVendor(session, slug))) {
+    const url = new URL(withLocale("/vendors/not-found", locale), request.url);
+    response = NextResponse.rewrite(url, { request: { headers: request.headers } });
   }
 
   return session.applyTo(response);

@@ -219,11 +219,15 @@ const amount = z.string().transform((value, context) => {
 const vendorPackage = z
   .object({
     id: z.guid(),
-    titleAr: requiredText(limits.packageTitle),
-    titleEn: requiredText(limits.packageTitle),
+    titleAr: text(limits.packageTitle),
+    titleEn: text(limits.packageTitle),
     onRequest: z.boolean(),
     price: amount,
     description: text(limits.packageDescription),
+  })
+  .refine(({ titleAr, titleEn }) => titleAr || titleEn, {
+    path: ["titleAr"],
+    error: "packageTitle",
   })
   .refine(({ onRequest, price }) => onRequest || price !== null, {
     path: ["price"],
@@ -268,6 +272,7 @@ export const fieldErrorKeys = [
   "instagram",
   "price",
   "priceRange",
+  "packageTitle",
   "packagePrice",
   "invalid",
 ] as const;

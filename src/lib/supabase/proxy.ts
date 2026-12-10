@@ -35,7 +35,8 @@ export async function refreshSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
 
   return {
-    isSignedIn: Boolean(data?.claims.sub),
+    supabase,
+    userId: data?.claims.sub ?? null,
     applyTo<T extends NextResponse>(response: T): T {
       for (const write of writes) write(response);
       return response;

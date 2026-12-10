@@ -1,8 +1,10 @@
 "use server";
 
+import { revalidateTag, updateTag } from "next/cache";
 import { formatPoint } from "@/lib/geo";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { findOwnVendorId, loadOwnVendor } from "@/lib/vendor/load";
+import { vendorTag } from "@/lib/vendor/public";
 import {
   listingSchema,
   sectionSchemas,
@@ -26,8 +28,19 @@ export type CreateResult = { error: null; vendorId: string } | { error: ListingE
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-// None of these actions refreshes the page. In the wizard that would lead to
-// the dashboard, as it does anyone who already has a vendor.
+// In the wizard, none of these actions may refresh the page before the listing
+// is published. That would lead to the dashboard, as it does anyone who already
+// has a vendor.
+
+type CachedVendor = { slug: string; is_active: boolean };
+
+/** Makes a change show on the public page at once. */
+function refreshPublicPage({ slug, is_active }: CachedVendor) {
+  // updateTag() also refreshes the page the action was called from. A hidden
+  // listing is not cached, so it needs no more than the tag marked as stale.
+  if (is_active) updateTag(vendorTag(slug));
+  else revalidateTag(vendorTag(slug), "max");
+}
 
 /** Runs an action for the signed-in user. */
 async function asUser<T>(
@@ -96,14 +109,21 @@ export async function saveSection(section: Section, input: unknown): Promise<Sav
     const vendorId = await findOwnVendorId(userId);
     if (!vendorId) return { error: "notFound" };
 
-    await supabase
+    const { data: vendor } = await supabase
       .from("vendors")
       .update(vendorColumns(listing))
       .eq("id", vendorId)
+      .select("slug, is_active")
+      .single<CachedVendor>()
       .throwOnError();
-    if (listing.basics) await saveCategories(supabase, vendorId, listing.basics);
-    if (listing.prices) await savePackages(supabase, vendorId, listing.prices);
-    if (listing.contact) await saveContacts(supabase, vendorId, listing.contact);
+    try {
+      if (listing.basics) await saveCategories(supabase, vendorId, listing.basics);
+      if (listing.prices) await savePackages(supabase, vendorId, listing.prices);
+      if (listing.contact) await saveContacts(supabase, vendorId, listing.contact);
+    } finally {
+      // Even a failure halfway has changed something.
+      refreshPublicPage(vendor);
+    }
     return { error: null };
   });
 }
@@ -121,6 +141,24 @@ export async function setListingActive(active: boolean): Promise<SaveResult> {
       .update({ is_active: active })
       .eq("id", vendor.id)
       .throwOnError();
+    // Pausing has to take effect at once too.
+    updateTag(vendorTag(vendor.slug));
+    return { error: null };
+  });
+}
+
+/** To be called after photos have changed, which browsers do without the server. */
+export async function photosChanged(): Promise<SaveResult> {
+  return asUser<SaveResult>(async (supabase, userId) => {
+    const vendorId = await findOwnVendorId(userId);
+    if (!vendorId) return { error: "notFound" };
+    const { data: vendor } = await supabase
+      .from("vendors")
+      .select("slug, is_active")
+      .eq("id", vendorId)
+      .single<CachedVendor>()
+      .throwOnError();
+    refreshPublicPage(vendor);
     return { error: null };
   });
 }
@@ -179,13 +217,14 @@ async function saveCategories(supabase: Supabase, vendorId: string, basics: List
 async function savePackages(supabase: Supabase, vendorId: string, prices: Listing["prices"]) {
   // The ids come from the browser. Row level security refuses the id of a
   // package that belongs to another vendor.
-  const rows = prices.packages.map((item) => ({
+  const rows = prices.packages.map((item, index) => ({
     id: item.id,
     vendor_id: vendorId,
-    title_ar: item.titleAr,
-    title_en: item.titleEn,
+    title_ar: item.titleAr || null,
+    title_en: item.titleEn || null,
     price: item.price,
     description: item.description || null,
+    sort_order: index,
   }));
   if (rows.length > 0) await supabase.from("vendor_packages").upsert(rows).throwOnError();
 

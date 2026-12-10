@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { setListingActive } from "@/app/[locale]/vendor/actions";
 import { withLocale } from "@/lib/paths";
-import { vendorImageUrl } from "@/lib/vendor-images/storage";
+import { vendorImageUrl } from "@/lib/vendor-images/url";
 import type { Lookups } from "@/lib/vendor/load";
 import { sections, type ListingValues, type Section } from "@/lib/vendor/validation";
 import { Button } from "../../ui/button";

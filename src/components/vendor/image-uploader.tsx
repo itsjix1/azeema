@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, Camera, ImageIcon, ImagePlus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { photosChanged } from "@/app/[locale]/vendor/actions";
 import { maxVendorImages } from "@/lib/limits";
 import {
   acceptedImageTypes,
@@ -16,8 +17,8 @@ import {
   listVendorImages,
   reorderVendorImages,
   uploadVendorImage,
-  vendorImageUrl,
 } from "@/lib/vendor-images/storage";
+import { vendorImageUrl } from "@/lib/vendor-images/url";
 import { Button } from "../ui/button";
 import { Notice } from "../ui/notice";
 
@@ -63,6 +64,11 @@ export function ImageUploader({ vendorId, initialImages, onChange }: ImageUpload
     onChange?.({ images, isUploading });
   }, [onChange, images, isUploading]);
 
+  function refreshPublicPage() {
+    // The change itself is saved. Without this, it only shows a little later.
+    photosChanged().catch(() => {});
+  }
+
   async function reload() {
     const current = await listVendorImages(vendorId);
     if (current) setImages(current);
@@ -91,6 +97,7 @@ export function ImageUploader({ vendorId, initialImages, onChange }: ImageUpload
       await uploadVendorImage(path, blob, (progress) => updateUpload(id, { progress }));
       setImages((all) => [...all, path]);
       removeUpload(id);
+      refreshPublicPage();
     } catch (error) {
       const key = error instanceof ImageError ? error.key : "generic";
       updateUpload(id, { error: key, previewUrl: undefined, progress: undefined });
@@ -129,7 +136,7 @@ export function ImageUploader({ vendorId, initialImages, onChange }: ImageUpload
     setImages(next);
     setNotice(null);
     orderQueue.current = orderQueue.current.then(async () => {
-      if (await reorderVendorImages(next)) return;
+      if (await reorderVendorImages(next)) return refreshPublicPage();
       setNotice("orderError");
       await reload();
     });
@@ -140,8 +147,10 @@ export function ImageUploader({ vendorId, initialImages, onChange }: ImageUpload
     setNotice(null);
     setDeletingPath(path);
     const result = await deleteVendorImage(path);
-    if (result === "deleted") setImages((all) => all.filter((item) => item !== path));
-    else if (result === "notFound") await reload();
+    if (result === "deleted") {
+      setImages((all) => all.filter((item) => item !== path));
+      refreshPublicPage();
+    } else if (result === "notFound") await reload();
     else setNotice("deleteError");
     setDeletingPath(null);
   }

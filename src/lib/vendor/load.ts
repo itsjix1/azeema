@@ -98,8 +98,7 @@ export async function loadOwnVendor(userId: string): Promise<OwnVendor | null> {
       .from("vendor_packages")
       .select("id, title_ar, title_en, price, description")
       .eq("vendor_id", id)
-      // Packages have no order of their own.
-      .order("price", { nullsFirst: false })
+      .order("sort_order")
       .order("id")
       .throwOnError(),
     supabase
@@ -156,8 +155,8 @@ export async function loadOwnVendor(userId: string): Promise<OwnVendor | null> {
         priceNote: row.price_note ?? "",
         packages: packages.data.map((item) => ({
           id: item.id,
-          titleAr: item.title_ar,
-          titleEn: item.title_en,
+          titleAr: item.title_ar ?? "",
+          titleEn: item.title_en ?? "",
           onRequest: item.price === null,
           price: item.price?.toString() ?? "",
           description: item.description ?? "",

@@ -9,6 +9,7 @@ import path from "node:path";
 import { after, before, test } from "node:test";
 import sharp from "sharp";
 import { startApp } from "./app.mjs";
+import { ewkb, mapStyle, mapStyleUrl, sessionCookie } from "./fakes.mjs";
 
 const userId = "11111111-1111-1111-1111-111111111111";
 const vendorId = "22222222-2222-2222-2222-222222222222";
@@ -23,17 +24,6 @@ for (const locale of ["ar", "en"]) {
 // ---------------------------------------------------------------------------
 // Imitation of Supabase
 // ---------------------------------------------------------------------------
-/** As the database API writes it. */
-function ewkb({ lat, lng }) {
-  const buffer = Buffer.alloc(25);
-  buffer.writeUInt8(1, 0);
-  buffer.writeUInt32LE(0x20000001, 1);
-  buffer.writeUInt32LE(4326, 5);
-  buffer.writeDoubleLE(lng, 9);
-  buffer.writeDoubleLE(lat, 17);
-  return buffer.toString("hex").toUpperCase();
-}
-
 const primaryKeys = {
   vendors: ["id"],
   vendor_categories: ["vendor_id", "category_id"],
@@ -112,8 +102,9 @@ function handleTable(table, { method, headers }, query, body) {
     return prefer.includes("return=representation") ? answer(added, 201) : [201, null];
   }
   if (method === "PATCH") {
-    for (const row of rows.filter(matches(query))) Object.assign(row, JSON.parse(body));
-    return [204, null];
+    const changed = rows.filter(matches(query));
+    for (const row of changed) Object.assign(row, JSON.parse(body));
+    return prefer.includes("return=representation") ? answer(changed, 200) : [204, null];
   }
   if (method === "DELETE") {
     const isRemoved = matches(query);
@@ -165,55 +156,20 @@ const supabase = createServer(async (request, response) => {
   else response.end(isImage ? content : JSON.stringify(content));
 });
 
-const base64url = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
-
-function sessionCookie() {
-  const expires = Math.floor(Date.now() / 1000) + 36_000;
-  const claims = { sub: userId, exp: expires, role: "authenticated", aud: "authenticated" };
-  const session = {
-    access_token: `${base64url({ alg: "HS256", typ: "JWT" })}.${base64url(claims)}.c2ln`,
-    refresh_token: "test-refresh-token",
-    token_type: "bearer",
-    expires_in: 36_000,
-    expires_at: expires,
-    user: { id: userId },
-  };
-  return `base64-${base64url(session)}`;
-}
-
 // ---------------------------------------------------------------------------
-// Imitation of the map's server: a label in Arabic and an attribution
+// Imitation of the map's server
 // ---------------------------------------------------------------------------
-const mapStyle = {
-  version: 8,
-  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-  sources: {
-    places: {
-      type: "geojson",
-      attribution: "© OpenStreetMap",
-      data: {
-        type: "Feature",
-        properties: { name: "البصرة" },
-        geometry: { type: "Point", coordinates: [basra.lng, basra.lat] },
-      },
-    },
-  },
-  layers: [
-    { id: "background", type: "background", paint: { "background-color": "#eeeeee" } },
-    { id: "places", type: "symbol", source: "places", layout: { "text-field": ["get", "name"] } },
-  ],
-};
 let mapIsDown = false;
 
 function intercept(request) {
   const url = new URL(request.url());
   if (url.hostname === "localhost" || !url.protocol.startsWith("http")) return request.continue();
   const headers = { "access-control-allow-origin": "*" };
-  if (url.href === "https://tiles.openfreemap.org/styles/liberty" && !mapIsDown) {
+  if (url.href === mapStyleUrl && !mapIsDown) {
     return request.respond({
       headers,
       contentType: "application/json",
-      body: JSON.stringify(mapStyle),
+      body: JSON.stringify(mapStyle(basra)),
     });
   }
   // Nothing else leaves this computer.
@@ -224,7 +180,6 @@ function intercept(request) {
 // App and browser
 // ---------------------------------------------------------------------------
 const phone = { width: 360, height: 740, isMobile: true, hasTouch: true };
-const appRequests = [];
 let app, page, tempDir, photo;
 
 before(async () => {
@@ -235,7 +190,6 @@ before(async () => {
 
   app = await startApp({
     supabase,
-    onRequest: ({ url }) => appRequests.push(url),
     // Chrome without a graphics card only offers WebGL when asked.
     chromeArgs: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
   });
@@ -267,7 +221,7 @@ async function until(condition, description) {
 
 const open = (path) => page.goto(app.appUrl + path, { waitUntil: "load" });
 const signIn = () =>
-  page.setCookie({ name: "sb-localhost-auth-token", value: sessionCookie(), url: app.appUrl });
+  page.setCookie({ ...sessionCookie(userId), url: app.appUrl });
 const signOut = () => page.deleteCookie({ name: "sb-localhost-auth-token", url: app.appUrl });
 const currentPath = () => {
   const { pathname, search } = new URL(page.url());
@@ -415,11 +369,6 @@ for (const locale of ["ar", "en"]) {
     });
   });
 
-  inLocale("location: the plugin for Arabic labels comes from this site", async () => {
-    await until(() => appRequests.includes("/mapbox-gl-rtl-text/0.3.0.js"), "plugin loaded");
-    appRequests.length = 0;
-  });
-
   inLocale("location: the user's own location can be used", async () => {
     await page.setGeolocation({ latitude: 30.1, longitude: 47.1 });
     await press(t("map.useMyLocation"));
@@ -503,16 +452,14 @@ for (const locale of ["ar", "en"]) {
     await waitForText(t("fixErrors"));
     assert.deepEqual(await fieldErrors(), [
       t("fieldErrors.priceRange"),
-      t("fieldErrors.required"),
-      t("fieldErrors.required"),
+      t("fieldErrors.packageTitle"),
       t("fieldErrors.packagePrice"),
     ]);
     await assertFits("prices with errors");
   });
 
   inLocale("prices: errors go away as they are corrected", async () => {
-    await fill("packageTitleAr", "باقة");
-    await fill("packageTitleEn", "Package");
+    await fill("packageTitleEn", "Package"); // one language is enough
     await page.click('[name="packageOnRequest"]');
     assert.deepEqual(await fieldErrors(), [t("fieldErrors.priceRange")]);
     await fill("priceMax", "500000");
@@ -559,10 +506,11 @@ for (const locale of ["ar", "en"]) {
     assert.deepEqual(item, {
       id: item.id,
       vendor_id: vendorId,
-      title_ar: "باقة",
+      title_ar: null,
       title_en: "Package",
       price: null,
       description: null,
+      sort_order: 0,
     });
   });
 

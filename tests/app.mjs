@@ -11,10 +11,9 @@ const listen = (server) =>
   new Promise((resolve) => server.listen(0, () => resolve(server.address().port)));
 
 /**
- * `supabase` is a server that imitates Supabase, not started yet. `onRequest`
- * is called with each request to the app.
+ * `supabase` is a server that imitates Supabase, not started yet.
  */
-export async function startApp({ supabase, onRequest, chromeArgs = [] }) {
+export async function startApp({ supabase, chromeArgs = [] }) {
   // These take precedence over .env.local, so no real project is contacted.
   process.env.NEXT_PUBLIC_SUPABASE_URL = `http://localhost:${await listen(supabase)}`;
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "test-key";
@@ -22,10 +21,7 @@ export async function startApp({ supabase, onRequest, chromeArgs = [] }) {
   process.env.NODE_ENV = "development";
   const { default: next } = await import("next");
   let handle;
-  const appServer = createServer((request, response) => {
-    onRequest?.(request);
-    handle(request, response);
-  });
+  const appServer = createServer((request, response) => handle(request, response));
   const port = await listen(appServer);
   const app = next({ dev: true, dir: projectDir, port, httpServer: appServer });
   await app.prepare();

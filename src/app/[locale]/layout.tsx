@@ -4,6 +4,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { localeDirection, routing } from "@/i18n/routing";
+import { siteUrl } from "@/lib/site-url";
 import "../globals.css";
 
 const plexArabic = IBM_Plex_Sans_Arabic({
@@ -34,7 +35,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Site");
-  return { title: t("name"), description: t("tagline") };
+  return { metadataBase: new URL(siteUrl), title: t("name"), description: t("tagline") };
 }
 
 export default async function LocaleLayout({

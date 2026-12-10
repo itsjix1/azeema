@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { currencies, limits, type ListingValues, type PackageValues } from "@/lib/vendor/validation";
 import { Button } from "../../ui/button";
@@ -20,6 +20,12 @@ export function PricesFields({
     });
   }
 
+  function movePackage(index: number, offset: 1 | -1) {
+    const next = [...packages];
+    [next[index], next[index + offset]] = [next[index + offset], next[index]];
+    onChange({ packages: next });
+  }
+
   function addPackage() {
     const item: PackageValues = {
       id: crypto.randomUUID(),
@@ -31,6 +37,9 @@ export function PricesFields({
     };
     onChange({ packages: [...packages, item] });
   }
+
+  const iconButton =
+    "flex size-11 cursor-pointer items-center justify-center rounded-full text-cocoa hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
     <>
@@ -94,6 +103,7 @@ export function PricesFields({
               <legend className="px-1 font-medium">{t("packageNumber", { number })}</legend>
               <Field
                 label={t("packageTitleAr")}
+                hint={t("packageTitleHint")}
                 name="packageTitleAr"
                 lang="ar"
                 dir="rtl"
@@ -145,18 +155,38 @@ export function PricesFields({
                 error={errorOf(`packages.${index}.description`)}
                 onChange={(event) => changePackage(item.id, { description: event.target.value })}
               />
-              <Button
-                size="sm"
-                variant="secondary"
-                className="self-start"
-                aria-label={t("removePackageNumber", { number })}
-                onClick={() =>
-                  onChange({ packages: packages.filter((other) => other.id !== item.id) })
-                }
-              >
-                <Trash2 aria-hidden className="size-4" />
-                {t("removePackage")}
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="me-auto"
+                  aria-label={t("removePackageNumber", { number })}
+                  onClick={() =>
+                    onChange({ packages: packages.filter((other) => other.id !== item.id) })
+                  }
+                >
+                  <Trash2 aria-hidden className="size-4" />
+                  {t("removePackage")}
+                </Button>
+                <button
+                  type="button"
+                  className={iconButton}
+                  aria-label={t("movePackageUp", { number })}
+                  disabled={index === 0}
+                  onClick={() => movePackage(index, -1)}
+                >
+                  <ArrowUp aria-hidden className="size-5" />
+                </button>
+                <button
+                  type="button"
+                  className={iconButton}
+                  aria-label={t("movePackageDown", { number })}
+                  disabled={index === packages.length - 1}
+                  onClick={() => movePackage(index, 1)}
+                >
+                  <ArrowDown aria-hidden className="size-5" />
+                </button>
+              </div>
             </fieldset>
           );
         })}
