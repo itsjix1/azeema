@@ -103,6 +103,7 @@ const isPublic = (vendor) =>
 let contactRequests = 0;
 let locationRequests = 0;
 let contactFails = false;
+let isLimited = false;
 
 /** The rows of a table that a user can read. */
 function rowsOf(table, user) {
@@ -158,6 +159,7 @@ function handle(request, pathname, query, body) {
         return [200, vendor.owner_id === user ? [exact] : []];
       case "get_vendor_contact": {
         contactRequests++;
+        if (isLimited) return [429, { code: "PT429", message: "too many" }];
         if (contactFails) return [500, { message: "failed" }];
         const { contact } = vendor;
         return answer(request, isPublic(vendor) && contact ? [contact] : []);
@@ -513,6 +515,17 @@ for (const locale of ["ar", "en"]) {
     contactFails = false;
     await press(t.call);
     await page.waitForSelector(`a[href="tel:${phone}"]`);
+  });
+
+  inLocale("contact: whoever asks for too many is told to wait", async () => {
+    await open(path);
+    isLimited = true;
+    for (const label of [t.call, tListing.whatsapp]) {
+      await press(label);
+      await waitForText(t.contactLimit);
+    }
+    isLimited = false;
+    await assertFits("page with the limit");
   });
 
   inLocale("contact: missing details are reported", async () => {

@@ -6,6 +6,7 @@ import { OwnReviews } from "@/components/reviews/own-reviews";
 import { SiteHeader } from "@/components/site-header";
 import { Notice } from "@/components/ui/notice";
 import { Dashboard } from "@/components/vendor/listing/dashboard";
+import { DeleteListing } from "@/components/vendor/listing/delete-listing";
 import { withLocale } from "@/lib/paths";
 import { getUserId } from "@/lib/supabase/server";
 import { loadBan, loadLookups, loadOwnVendor } from "@/lib/vendor/load";
@@ -60,6 +61,7 @@ async function OwnDashboard({ searchParams }: Pick<Props, "searchParams">) {
           searchParams={searchParams}
         />
       </Suspense>
+      <DeleteListing />
     </>
   );
 }

@@ -1,10 +1,15 @@
 "use server";
 
 import { revalidateTag, updateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import { hasLocale } from "next-intl";
+import { routing } from "@/i18n/routing";
 import { vendorTag } from "@/lib/cache-tags";
 import { formatPoint } from "@/lib/geo";
+import { withLocale } from "@/lib/paths";
 import { replySchema } from "@/lib/reviews/validation";
 import { asUser, type Supabase } from "@/lib/supabase/as-user";
+import { deleteOwnListing } from "@/lib/vendor/delete";
 import { findOwnVendorId, loadOwnVendor } from "@/lib/vendor/load";
 import {
   listingSchema,
@@ -129,6 +134,31 @@ export async function setListingActive(active: boolean): Promise<SaveResult> {
     updateTag(vendorTag(vendor.slug));
     return { error: null };
   });
+}
+
+export type DeletionResult = {
+  error: "blocked" | "notFound" | "notConfirmed" | "signedOut" | "notAllowed" | "generic";
+};
+
+/** Deletes the user's vendor and its photos. Returns only if that failed. */
+export async function deleteListing(
+  locale: string,
+  _previous: unknown,
+  formData: FormData,
+): Promise<DeletionResult> {
+  if (formData.get("confirm") !== "on") return { error: "notConfirmed" };
+
+  const { error } = await asUser<{ error: DeletionResult["error"] | null }>(
+    async (supabase, userId) => {
+      const vendorId = await findOwnVendorId(userId);
+      if (!vendorId) return { error: "notFound" };
+      return { error: await deleteOwnListing(supabase, vendorId) };
+    },
+  );
+  if (error) return { error };
+
+  const language = hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
+  redirect(withLocale("/account?listing=deleted", language));
 }
 
 /** To be called after photos have changed, which browsers do without the server. */

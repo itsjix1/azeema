@@ -1,6 +1,7 @@
 import { updateTag } from "next/cache";
 import { vendorTag } from "@/lib/cache-tags";
 import type { Supabase } from "@/lib/supabase/as-user";
+import { deletePhotos } from "@/lib/vendor-images/delete";
 
 // Error codes of check_account_deletion().
 const problems = new Map<string, "blocked" | "lastAdmin">([
@@ -33,10 +34,7 @@ export async function deleteOwnAccount(supabase: Supabase, userId: string) {
     const paths = vendors.data.flatMap(({ vendor_images }) =>
       vendor_images.map(({ storage_path }) => storage_path as string),
     );
-    if (paths.length > 0) {
-      const { error } = await supabase.storage.from("vendor-images").remove(paths);
-      if (error) throw error;
-    }
+    await deletePhotos(supabase, paths);
     // Refuses if there still are photos.
     const { error } = await supabase.rpc("delete_own_account");
     if (error) return toProblem(error);

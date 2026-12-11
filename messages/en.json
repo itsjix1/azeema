@@ -214,7 +214,8 @@
         "notAllowed": "You cannot do this right now. If you think this is a mistake, contact us.",
         "generic": "We could not delete all of your account. Try again."
       }
-    }
+    },
+    "listingDeleted": "Your listing has been deleted."
   },
   "VendorImages": {
     "title": "Photos",
@@ -374,6 +375,22 @@
       "network": "We could not connect. Check your internet and try again.",
       "generic": "Something went wrong. Try again.",
       "reviewNotFound": "This review is no longer there. Reload the page."
+    },
+    "deletion": {
+      "title": "Delete my listing",
+      "text": "This permanently deletes your listing with its photos, contact details, packages and reviews. Your account is kept.",
+      "confirm": "I understand that this cannot be undone.",
+      "delete": "Delete my listing for good",
+      "deleting": "Deleting…",
+      "cancel": "Cancel",
+      "errors": {
+        "blocked": "Your account is banned or your listing is suspended, so you cannot delete your listing yourself. Contact us to have it deleted.",
+        "notFound": "We could not find your listing. Reload the page.",
+        "notConfirmed": "First confirm that you understand that this cannot be undone.",
+        "signedOut": "You have been signed out. Log in again, then try again.",
+        "notAllowed": "You cannot do this right now. If you think this is a mistake, contact us.",
+        "generic": "We could not delete all of your listing. Try again."
+      }
     }
   },
   "VendorPage": {
@@ -401,6 +418,7 @@
     "noWhatsapp": "This provider is not on WhatsApp. Call instead.",
     "contactUnavailable": "The contact details are not available right now.",
     "contactError": "We could not load the contact details. Check your internet and try again.",
+    "contactLimit": "You have viewed many phone numbers in a short time. Try again in an hour.",
     "area": "Area",
     "showMap": "Show area on map",
     "mapTitle": "Map of the approximate area",
@@ -610,5 +628,14 @@
     "updated": "Last updated: {date}",
     "contactTitle": "Contact us",
     "contactText": "For any question or request, write to us at:"
+  },
+  "Status": {
+    "notFoundTitle": "Page not found",
+    "notFoundText": "This page does not exist or has moved.",
+    "backHome": "Back to the home page",
+    "explore": "Browse services",
+    "errorTitle": "Something went wrong",
+    "errorText": "We could not show this page. Try again in a moment.",
+    "retry": "Try again"
   }
 }

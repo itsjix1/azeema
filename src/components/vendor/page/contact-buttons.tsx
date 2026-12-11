@@ -8,6 +8,7 @@ import { whatsappUrl } from "@/lib/vendor/format";
 import { Button } from "../../ui/button";
 import { Notice } from "../../ui/notice";
 
+type Problem = "contactError" | "contactUnavailable" | "contactLimit";
 type Contact = { phone: string | null; whatsapp: string | null };
 type Channel = "phone" | "whatsapp";
 
@@ -20,7 +21,7 @@ export function ContactButtons({ vendorId, vendorName, instagram }: ContactButto
   const tListing = useTranslations("Listing");
   const [contact, setContact] = useState<Contact | null>(null);
   const [pending, setPending] = useState<Channel | null>(null);
-  const [problem, setProblem] = useState<"contactError" | "contactUnavailable" | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
 
   function hrefOf(channel: Channel, { phone, whatsapp }: Contact) {
     if (channel === "phone") return phone && `tel:${phone}`;
@@ -34,7 +35,8 @@ export function ContactButtons({ vendorId, vendorName, instagram }: ContactButto
       .rpc("get_vendor_contact", { vendor_id: vendorId })
       .maybeSingle<Contact>();
     setPending(null);
-    if (error) return setProblem("contactError");
+    // The code is from get_vendor_contact().
+    if (error) return setProblem(error.code === "PT429" ? "contactLimit" : "contactError");
     // Nothing is found for a listing that is hidden.
     if (!data?.phone && !data?.whatsapp) return setProblem("contactUnavailable");
     setContact(data);

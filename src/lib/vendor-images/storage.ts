@@ -33,8 +33,9 @@ export async function uploadVendorImage(
   request.setRequestHeader("apikey", publishableKey);
   request.setRequestHeader("authorization", `Bearer ${data.session.access_token}`);
   request.setRequestHeader("content-type", blob.type);
-  // A path is never reused for another image.
-  request.setRequestHeader("cache-control", "max-age=31536000");
+  // A path is never reused for another image, but a photo that is deleted has
+  // to disappear from caches too: after a day.
+  request.setRequestHeader("cache-control", "max-age=86400");
   request.timeout = uploadTimeoutMs;
 
   await new Promise<void>((resolve, reject) => {

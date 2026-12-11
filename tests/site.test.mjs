@@ -30,10 +30,16 @@ const tables = {
 };
 let vendorQueries = [];
 let fails = false;
+let cleanups = 0;
 const supabase = createServer((request, response) => {
   const { pathname, searchParams } = new URL(request.url, "http://localhost");
   const name = pathname.split("/").at(-1);
   let rows = tables[name];
+  if (name === "delete_old_contact_reveals") {
+    cleanups++;
+    rows = null;
+    if (!fails) return response.writeHead(204).end();
+  }
   if (name === "vendors") {
     vendorQueries.push({ searchParams, authorization: request.headers.authorization });
     const start = Number(searchParams.get("offset"));
@@ -46,6 +52,7 @@ const supabase = createServer((request, response) => {
 
 let app;
 before(async () => {
+  process.env.CRON_SECRET = "cron-secret";
   app = await startApp({ supabase });
 });
 after(() => app?.close());
@@ -160,6 +167,132 @@ test("legal pages fit a small phone", async () => {
     assert.ok(width <= 320, `${path} is ${width}px wide`);
   }
   await page.close();
+});
+
+// ---------------------------------------------------------------------------
+// Pages that are not found, and errors
+// ---------------------------------------------------------------------------
+async function inPage(path, run) {
+  const page = await app.browser.newPage();
+  page.setDefaultTimeout(60_000); // the first load compiles the page
+  await page.setViewport({ width: 320, height: 640, isMobile: true });
+  const response = await page.goto(app.appUrl + path, { waitUntil: "load" });
+  const see = (text) =>
+    page.waitForFunction((text) => document.querySelector("main")?.innerText.includes(text), {}, text);
+  await run({ page, status: response.status(), see });
+  assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= 320, path);
+  await page.close();
+}
+
+for (const [path, locale] of [
+  ["/ar/nothing", "ar"],
+  ["/en/nothing/at/all", "en"],
+  ["/en/nothing.php", "en"],
+  ["/nothing.txt", "ar"],
+  ["/wp-admin/setup.php", "ar"],
+  ["/api/nothing", "ar"],
+]) {
+  test(`not found: ${path}`, async () => {
+    await inPage(path, async ({ page, status, see }) => {
+      assert.equal(status, 404);
+      await see(messages[locale].Status.notFoundTitle);
+      assert.equal(await page.$eval("html", ({ lang, dir }) => lang + dir), locale === "ar" ? "arrtl" : "enltr");
+      assert.ok(await page.$(`main a[href="/${locale}"]`));
+    });
+  });
+}
+
+for (const locale of ["ar", "en"]) {
+  test(`${locale}: error page`, async () => {
+    const t = messages[locale].Status;
+    await inPage(`/${locale}/test-pages/error`, async ({ page, see }) => {
+      await page.waitForFunction(() => {
+        const button = document.querySelector("main button");
+        const isReady = button && Object.keys(button).some((key) => key.startsWith("__reactProps"));
+        if (isReady) button.click();
+        return isReady;
+      });
+      await see(t.errorTitle);
+      await see(t.backHome);
+      assert.ok(!(await page.$eval("main", (main) => main.innerText)).includes("On purpose"));
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Security
+// ---------------------------------------------------------------------------
+test("every answer has the security headers", async () => {
+  for (const path of ["/ar", "/en/nothing", "/nothing.txt", "/robots.txt", "/icon.svg", "/api/cron/keep-alive"]) {
+    const { headers } = await fetch(app.appUrl + path);
+    const policy = headers.get("content-security-policy");
+    for (const part of ["default-src 'self';", "frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'"]) {
+      assert.ok(policy?.includes(part), `${path}: ${part}`);
+    }
+    // No more than the site itself, Supabase and the map.
+    const hosts = new Set(policy.match(/https?:\/\/[^\s;]+/g));
+    assert.deepEqual([...hosts], [process.env.NEXT_PUBLIC_SUPABASE_URL, "https://tiles.openfreemap.org"]);
+    assert.equal(headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+    assert.match(headers.get("permissions-policy"), /geolocation=\(self\), camera=\(self\)/);
+    assert.equal(headers.get("x-content-type-options"), "nosniff");
+    assert.equal(headers.get("x-powered-by"), null);
+  }
+});
+
+test("the policy is in force: scripts and requests to other sites are refused", async () => {
+  await inPage("/en", async ({ page }) => {
+    const refused = await page.evaluate(async () => {
+      const uris = [];
+      document.addEventListener("securitypolicyviolation", ({ blockedURI }) => uris.push(blockedURI));
+      await fetch("https://evil.example/data").catch(() => {});
+      const script = document.createElement("script");
+      script.src = "https://evil.example/x.js";
+      const isDone = new Promise((resolve) => (script.onerror = resolve));
+      document.head.append(script);
+      await isDone;
+      return uris;
+    });
+    assert.deepEqual(refused, ["https://evil.example/data", "https://evil.example/x.js"]);
+  });
+  app.forgetViolations();
+});
+
+// ---------------------------------------------------------------------------
+// The daily job
+// ---------------------------------------------------------------------------
+const runJob = (authorization) =>
+  fetch(`${app.appUrl}/api/cron/keep-alive`, { headers: authorization ? { authorization } : {} });
+
+test("the daily job needs the secret", async () => {
+  cleanups = 0;
+  for (const authorization of [undefined, "cron-secret", "Bearer", "Bearer wrong", "Bearer undefined"]) {
+    assert.equal((await runJob(authorization)).status, 401, authorization);
+  }
+  delete process.env.CRON_SECRET;
+  for (const authorization of ["Bearer ", "Bearer undefined"]) {
+    assert.equal((await runJob(authorization)).status, 401, "nothing works without a secret");
+  }
+  process.env.CRON_SECRET = "cron-secret";
+  assert.equal(cleanups, 0);
+});
+
+test("the daily job reads from the database and cleans up", async () => {
+  const response = await runJob("Bearer cron-secret");
+  assert.deepEqual([response.status, await response.json()], [200, { ok: true }]);
+  assert.equal(cleanups, 1);
+});
+
+test("the daily job reports a failure", async () => {
+  fails = true;
+  const { status } = await runJob("Bearer cron-secret");
+  fails = false;
+  assert.equal(status, 500);
+});
+
+test("the daily job is scheduled at an address that exists, once a day", async () => {
+  const { crons } = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
+  assert.deepEqual(crons.map(({ path }) => path), ["/api/cron/keep-alive"]);
+  assert.match(crons[0].schedule, /^\d+ \d+ \* \* \*$/);
 });
 
 // ---------------------------------------------------------------------------

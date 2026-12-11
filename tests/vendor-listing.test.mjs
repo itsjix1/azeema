@@ -31,11 +31,13 @@ const primaryKeys = {
   vendor_packages: ["id"],
 };
 let db; // the rows of each table
+let deletion; // { calls, checkError, storageFails }, see deleteListing()
 let failNext; // the table whose next write fails, or null
 const selects = new Set(); // the column list of every read
 
 function resetDatabase() {
   failNext = null;
+  deletion = { calls: [], checkError: null, storageFails: false };
   db = {
     profiles: [{ id: userId, is_banned: false, banned_reason: null }],
     categories: ["sweets", "decoration"].map((slug, index) => ({
@@ -82,7 +84,10 @@ function handleTable(table, { method, headers }, query, body) {
 
   if (method === "GET") {
     selects.add(`${table}: ${query.get("select")}`);
-    return answer(rows.filter(matches(query)), 200);
+    const found = rows.filter(matches(query));
+    if (!query.get("select")?.includes("vendor_images(")) return answer(found, 200);
+    const vendor_images = db.vendor_images;
+    return answer(found.map((row) => ({ ...row, vendor_images })), 200);
   }
   if (failNext === table) {
     failNext = null;
@@ -136,6 +141,24 @@ const supabase = createServer(async (request, response) => {
   } else if (pathname === "/rest/v1/rpc/get_vendor_location") {
     const [, lng, lat] = /POINT\((\S+) (\S+)\)/.exec(db.vendors[0]?.location ?? "") ?? [];
     [status, content] = [200, lat ? [{ lat: Number(lat), lng: Number(lng) }] : []];
+  } else if (pathname === "/rest/v1/rpc/check_listing_deletion") {
+    deletion.calls.push("check");
+    const code = deletion.checkError;
+    [status, content] = code ? [400, { code, message: "refused" }] : [204, null];
+  } else if (pathname === "/rest/v1/rpc/delete_own_listing") {
+    deletion.calls.push(`delete ${JSON.parse(body).vendor_id}`);
+    db.vendors = [];
+    [status, content] = [204, null];
+  } else if (pathname === "/storage/v1/object/vendor-images" && request.method === "DELETE") {
+    deletion.calls.push("photos");
+    const { prefixes } = JSON.parse(body);
+    if (deletion.storageFails) [status, content] = [500, { message: "failed" }];
+    else {
+      [status, content] = [200, prefixes.map((name) => ({ name }))];
+      db.vendor_images = db.vendor_images.filter(
+        ({ storage_path }) => !prefixes.includes(storage_path),
+      );
+    }
   } else if (tableName in db) {
     [status, content] = handleTable(tableName, request, searchParams, body);
   } else if (pathname.startsWith("/storage/v1/object/public/")) {
@@ -611,6 +634,31 @@ for (const locale of ["ar", "en"]) {
     await press(t("cancel"));
   });
 
+  const openDeletion = async () => {
+    await press(t("deletion.title"));
+    await page.click('input[name="confirm"]');
+    await press(t("deletion.delete"));
+  };
+
+  inLocale("dashboard: no photo is lost if the listing may not be deleted", async () => {
+    deletion.checkError = "PT403";
+    await openDeletion();
+    await waitForText(t("deletion.errors.blocked"));
+    assert.deepEqual(deletion.calls, ["check"]);
+    await assertFits("deletion");
+  });
+
+  inLocale("dashboard: the listing is kept if its photos cannot be deleted", async () => {
+    Object.assign(deletion, { calls: [], checkError: null, storageFails: true });
+    await open(dashboard);
+    await openDeletion();
+    await waitForText(t("deletion.errors.generic"));
+    assert.deepEqual(deletion.calls, ["check", "photos"]);
+    assert.equal(db.vendors.length, 1);
+    deletion.storageFails = false;
+    await open(dashboard);
+  });
+
   inLocale("dashboard: the listing is paused and published again", async () => {
     await press(t("pause"));
     await waitForText(t("status.hidden"));
@@ -639,8 +687,29 @@ for (const locale of ["ar", "en"]) {
     await waitForText(t("status.blocked"));
   });
 
+  inLocale("dashboard: the listing is deleted, after its photos", async () => {
+    Object.assign(db.vendors[0], { is_suspended: false, suspended_reason: null });
+    Object.assign(db.profiles[0], { is_banned: false, banned_reason: null });
+    deletion.calls = [];
+    await open(dashboard);
+    await press(t("deletion.title"));
+    await page.$eval('input[name="confirm"]', (input) => (input.required = false));
+    await press(t("deletion.delete"));
+    await waitForText(t("deletion.errors.notConfirmed"));
+    assert.deepEqual(deletion.calls, []);
+
+    await page.click('input[name="confirm"]');
+    await press(t("deletion.delete"));
+    await waitForPath(`/${locale}/account?listing=deleted`);
+    await waitForText(messages[locale].Account.listingDeleted);
+    assert.deepEqual(deletion.calls, ["check", "photos", `delete ${vendorId}`]);
+    assert.deepEqual(db.vendor_images, []);
+    await open(dashboard);
+    await waitForPath(wizard);
+  });
+
   inLocale("a banned user without a vendor cannot use the wizard", async () => {
-    db.vendors = [];
+    db.profiles[0].is_banned = true;
     await open(wizard);
     await waitForText(t("blocked.bannedNew"));
     assert.equal(await page.$("main form"), null);

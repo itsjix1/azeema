@@ -123,7 +123,7 @@ await checkSql(
   "owner cannot change slug by upsert",
   owner,
   insertVendor(vendorId, owner.id, "z") + " on conflict (id) do update set slug='nice'",
-  /ERR only admins/,
+  /ERR one listing per user/,
 );
 await checkSql(
   "other user cannot change slug",
@@ -163,7 +163,7 @@ for (const x of ["Bad", "a b", "a--b", "-a", "a-", "", "a/b", "عزيمة", "x".
   );
 await checkSql(
   "200 vendors with the same name",
-  owner,
+  server,
   `insert into public.vendors(owner_id,business_name) select '${owner.id}','same' from generate_series(1,200)`,
   /ok:200/,
 );
@@ -495,8 +495,14 @@ await checkSql(
 await checkSql("paused: deleting an image", owner, removeFile(imagePath(vendorId, 21)), /ok:1/);
 await checkSql("paused: upload works", owner, upload(imagePath(vendorId, 22)), /ok:1/);
 await checkSql(
-  "owner deletes vendor with images",
+  "owner cannot delete a vendor with images",
   owner,
+  `delete from public.vendors where id='${vendorId}'`,
+  /ERR the photos have to be deleted first/,
+);
+await checkSql(
+  "the server can, by mistake",
+  server,
   `delete from public.vendors where id='${vendorId}'`,
   /ok:1/,
 );

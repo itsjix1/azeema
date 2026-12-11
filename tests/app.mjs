@@ -1,5 +1,6 @@
 // Runs the app in development mode, and an installed Chrome, for the tests.
 // Only one test file can use it at a time.
+import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
@@ -28,10 +29,22 @@ export async function startApp({ supabase, chromeArgs = [] }) {
   handle = app.getRequestHandler();
 
   const browser = await puppeteer.launch({ channel: "chrome", headless: true, args: chromeArgs });
+  // Whatever the Content-Security-Policy refuses on any page.
+  const violations = [];
+  browser.on("targetcreated", async (target) => {
+    const page = await target.page().catch(() => null);
+    page?.on("console", (message) => {
+      if (/Content Security Policy/i.test(message.text())) violations.push(message.text());
+    });
+  });
 
   return {
     appUrl: `http://localhost:${port}`,
     browser,
+    /** For a test that has caused some on purpose. */
+    forgetViolations() {
+      violations.length = 0;
+    },
     async close() {
       await browser.close();
       await app.close();
@@ -39,6 +52,7 @@ export async function startApp({ supabase, chromeArgs = [] }) {
         server.closeAllConnections();
         server.close();
       }
+      assert.deepEqual(violations, []);
     },
   };
 }

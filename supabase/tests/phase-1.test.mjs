@@ -40,14 +40,14 @@ await checkSql(
   /ok:1/,
 );
 await checkSql(
-  "owner inserts a vendor with a small radius",
-  owner,
+  "the owner has another vendor with a small radius", // which only the server can add
+  server,
   insertVendor(smallVendorId, owner.id, 1, point(46.4, 31.06)),
   /ok:1/,
 );
 await checkSql(
-  "owner inserts a vendor far away",
-  owner,
+  "and one far away",
+  server,
   insertVendor(farVendorId, owner.id, 20, point(44.36, 33.31)),
   /ok:1/,
 );
@@ -578,10 +578,10 @@ await checkSql(
 );
 await checkSql("promoted to vendor", customer, readRole(customer.id), /"vendor"/);
 await checkSql(
-  "second vendor keeps vendor",
+  "a second vendor is refused",
   customer,
   `insert into public.vendors(owner_id,business_name) values('${customer.id}','mine2')`,
-  /ok:1/,
+  /ERR one listing per user/,
 );
 await checkSql("role still vendor", customer, readRole(customer.id), /"vendor"/);
 await checkSql(
@@ -728,7 +728,7 @@ await checkSql(
   updateProfile("is_banned=true,banned_reason='abuse'"),
   /ok:1/,
 );
-await checkSql("banned user cannot create a vendor", bannedOwner, newVendor, /ERR.*row-level/);
+await checkSql("banned user cannot create another vendor", bannedOwner, newVendor, /ERR one listing per user/);
 await checkSql(
   "banned user cannot review",
   bannedOwner,
@@ -790,7 +790,7 @@ await checkSql(
   /null/,
 );
 for (const [p, q] of places) await checkSql("unbanned, visible again: " + p, anon, q, /"n":1/);
-await checkSql("unbanned user can create a vendor", bannedOwner, newVendor, /ok:1/);
+await as(server, newVendor);
 await checkSql(
   "unbanned user can review",
   bannedOwner,

@@ -279,7 +279,7 @@ test("uploads carry the session, the project key and a cache time", () => {
   for (const { headers } of storage.files) {
     assert.equal(headers.authorization, "Bearer test-token");
     assert.equal(headers.apikey, "test-key");
-    assert.equal(headers["cache-control"], "max-age=31536000");
+    assert.equal(headers["cache-control"], "max-age=86400");
   }
 });
 

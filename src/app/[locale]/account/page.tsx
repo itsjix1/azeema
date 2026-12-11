@@ -12,6 +12,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { withLocale } from "@/lib/paths";
 import { createClient, getUserId } from "@/lib/supabase/server";
 
+type Props = PageProps<"/[locale]/account">;
 type Profile = { display_name: string | null; role: "customer" | "vendor" | "admin" };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: Props) {
   const t = await getTranslations("Account");
 
   return (
@@ -28,18 +29,19 @@ export default async function AccountPage() {
       <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-10 sm:py-16">
         <h1 className="font-display text-3xl font-bold">{t("title")}</h1>
         <Suspense fallback={<div className="min-h-96" />}>
-          <AccountDetails />
+          <AccountDetails searchParams={searchParams} />
         </Suspense>
       </main>
     </>
   );
 }
 
-async function AccountDetails() {
-  const [t, locale, userId] = await Promise.all([
+async function AccountDetails({ searchParams }: Pick<Props, "searchParams">) {
+  const [t, locale, userId, { listing }] = await Promise.all([
     getTranslations("Account"),
     getLocale(),
     getUserId(),
+    searchParams,
   ]);
   if (!userId) redirect(withLocale("/login?next=/account", locale));
 
@@ -52,6 +54,7 @@ async function AccountDetails() {
 
   return (
     <>
+      {listing === "deleted" && <Notice tone="success">{t("listingDeleted")}</Notice>}
       {profile ? (
         <Card className="flex flex-col gap-6 p-5 sm:p-6">
           <DisplayNameForm displayName={profile.display_name ?? ""} />
