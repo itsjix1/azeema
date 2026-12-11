@@ -1,0 +1,11 @@
+# GitHub language statistics (Linguist)
+
+# Build scripts and tool config: not app code.
+scripts/** linguist-vendored
+eslint.config.mjs linguist-vendored
+
+# App code in folders named "vendor" (marketplace vendors, not third-party
+# code). Linguist skips any vendor/ path by default, which hid this TypeScript.
+src/app/**/vendor/** linguist-vendored=false
+src/components/vendor/** linguist-vendored=false
+src/lib/vendor/** linguist-vendored=false

@@ -133,3 +133,7 @@ npm run lint
 - `supabase/`: database migrations, seed data, email templates and database tests
 - `tests/`: browser tests
 - `public/`: icons and the sharing image, made by `scripts/brand-assets.mjs`
+
+## License
+
+MIT, see [LICENSE](LICENSE).
