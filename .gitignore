@@ -41,11 +41,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local tooling
-.claude/
-/AGENTS.md
-/CLAUDE.md
-
 # supabase
 /supabase/.temp/
 /supabase/.branches/
