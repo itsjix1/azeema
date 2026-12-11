@@ -6,6 +6,8 @@ them directly by phone or WhatsApp. There are no payments and no middleman.
 
 Built by Jix.
 
+**Live demo:** https://azeema-azure.vercel.app
+
 ## Features
 
 - **Two languages throughout**: Arabic, right to left, is the default; English mirrors it.
@@ -22,13 +24,13 @@ Built by Jix.
 
 ## Screenshots
 
-<!-- Add the images listed in docs/screenshots/README.md, then uncomment.
-| Home | Search | Listing | Dashboard |
-| --- | --- | --- | --- |
-| ![Home](docs/screenshots/home.png) | ![Search](docs/screenshots/search.png) | ![Listing](docs/screenshots/listing.png) | ![Dashboard](docs/screenshots/dashboard.png) |
--->
+| Home | Search | Listing |
+| --- | --- | --- |
+| ![Home page in English](docs/screenshots/home.png) | ![Search results in Baghdad](docs/screenshots/search.png) | ![A public listing](docs/screenshots/listing.png) |
 
-_Coming soon._
+| Arabic home (desktop) | Arabic home (phone) |
+| --- | --- |
+| ![Home page in Arabic](docs/screenshots/home-ar.png) | <img src="docs/screenshots/home-ar-mobile.png" alt="Home page in Arabic on a phone" width="240"> |
 
 ## Stack
 
